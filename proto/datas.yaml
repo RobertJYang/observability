@@ -1,0 +1,11 @@
+t_observability:
+  - Id: 1
+    Enabled: false
+    TLSMode: "TLS"
+
+t_observability_receivers:
+  - ReceiverId: 0
+    Enabled: false
+    Address: ""
+    Port: 0
+    Protocol: "OltpHttp"

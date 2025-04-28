@@ -1,0 +1,25 @@
+{
+    "name": "observability",
+    "type": "application",
+    "deployConfig": "interface.service",
+    "version": "1.80.1",
+    "author": "Huawei",
+    "license": "Mulan PSL v2",
+    "description": "",
+    "codegen_policy": {
+        "version": 15
+    },
+    "dependencies": {
+        "test": [
+        ],
+        "build": [
+            {
+                "conan": "libmc4lua/[>=0.0.1]"
+            },
+            {
+                "conan": "mdb_interface/[>=1.80.1]"
+            }
+        ]
+    },
+    "required": []
+}
