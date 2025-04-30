@@ -8,4 +8,4 @@ t_observability_receivers:
     Enabled: false
     Address: ""
     Port: 0
-    Protocol: "OltpHttp"
+    Protocol: "OtlpHttp"
