@@ -1,0 +1,102 @@
+{
+    "Observability": {
+        "path": "/bmc/kepler/Observability",
+        "tableName": "t_observability",
+        "tableType": "PoweroffPer",
+        "interfaces": {
+            "bmc.kepler.Observability": {
+                "properties": {
+                    "Enabled": {
+                        "privilege": {
+                            "read": ["ReadOnly"],
+                            "write": ["DiagnoseMgmt"]
+                        },
+                        "default": false,
+                        "usage": [
+                            "PoweroffPer"
+                        ]
+                    },
+                    "TLSMode": {
+                        "privilege": {
+                            "read": ["ReadOnly"],
+                            "write": ["DiagnoseMgmt"]
+                        },
+                        "default": "TLS",
+                        "usage": [
+                            "PoweroffPer"
+                        ]
+                    }
+                }
+            }
+        },
+        "properties": {
+            "Id": {
+                "baseType": "U8",
+                "usage": [
+                    "PoweroffPer"
+                ],
+                "primaryKey": true
+            }
+        }
+    },
+    "Receivers": {
+        "path": "/bmc/kepler/Observability/Receivers/:Id",
+        "tableName": "t_observability_receivers",
+        "tableType": "PoweroffPer",
+        "interfaces": {
+            "bmc.kepler.Observability.Receiver": {
+                "properties": {
+                    "ReceiverId": {
+                        "ReceiverId": {
+                            "read": ["ReadOnly"]
+                        },
+                        "usage": [
+                            "PoweroffPer"
+                        ],
+                        "primaryKey": true
+                    },
+                    "Enabled": {
+                        "privilege": {
+                            "read": ["ReadOnly"],
+                            "write": ["DiagnoseMgmt"]
+                        },
+                        "default": false,
+                        "usage": [
+                            "PoweroffPer"
+                        ]
+                    },
+                    "Address": {
+                        "privilege": {
+                            "read": ["ReadOnly"],
+                            "write": ["DiagnoseMgmt"]
+                        },
+                        "default": "",
+                        "usage": [
+                            "PoweroffPer"
+                        ]
+                    },
+                    "Port": {
+                        "privilege": {
+                            "read": ["ReadOnly"],
+                            "write": ["DiagnoseMgmt"]
+                        },
+                        "default": 0,
+                        "usage": [
+                            "PoweroffPer"
+                        ]
+                    },
+                    "Protocol": {
+                        "privilege": {
+                            "read": ["ReadOnly"],
+                            "write": ["DiagnoseMgmt"]
+                        },
+                        "default": "OtlpHttp",
+                        "usage": [
+                            "PoweroffPer"
+                        ]
+                    }
+                }
+            }
+        }
+    }
+}
