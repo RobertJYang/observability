@@ -23,6 +23,7 @@ local module = {}
 module.initiator = c_initiator.new('N/A', 'N/A', 'N/A')
 
 local receiver_service_mdb_intf = 'bmc.kepler.Observability.Receiver'
+local regex_receiver_service_mdb_path = '/bmc/kepler/Observability/Receivers/(%d)'
 local module_name = 'observability'
 local DOMAIN_NAME_MAX_LEN = 255
 local ADDR_LIMIT_CHARACTER = "`~!@#$%^&*()_=+[{]}\\|;' ,<>/?\""
@@ -165,6 +166,15 @@ function module:check_receiver_service_property(obj, initiator, name, content)
                 obj.ReceiverId, content)
             error(custom_messages.InvalidServerAddress('%' .. name .. ':' .. content, '%' .. name))
         end
+    end
+end
+
+function module:test_submit_data(object, ctx)
+    local initiator = (context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator()
+    local receiver_id = string.match(object.path, regex_receiver_service_mdb_path)
+    if receiver_id then
+        local op_log = 'Test observability receiver' .. (receiver_id + 1) .. ' successfully'
+        log:operation(initiator, module_name, op_log)
     end
 end
 
