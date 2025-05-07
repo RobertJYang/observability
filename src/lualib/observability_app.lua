@@ -17,6 +17,7 @@ local utils_core = require 'utils.core'
 local server_mdb = require 'mdb_server.server'
 local receiver_mdb = require 'mdb_server.receiver'
 local log = require 'mc.logging'
+local context = require 'mc.context'
 
 
 local observability = class(service)
@@ -32,8 +33,8 @@ function observability:check_dependencies()
 end
 
 function observability:method_register()
-    service:ImplReceiversReceiverSubmitTestTelemetryData(function(object, ctx, receiver_id)
-        return
+    service:ImplReceiversReceiverSubmitTestTelemetryData(function(object, ctx)
+        receiver_mdb:test_submit_data(object, ctx)
     end
     )
 end

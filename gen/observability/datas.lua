@@ -15,6 +15,6 @@
 local M = {}
 
 M.t_observability = {{Id = 1, Enabled = false, TLSMode = [=[TLS]=]}}
-M.t_observability_receivers = {{ReceiverId = 0, Enabled = false, Address = [=[]=], Port = 0, Protocol = [=[OltpHttp]=]}}
+M.t_observability_receivers = {{ReceiverId = 0, Enabled = false, Address = [=[]=], Port = 0, Protocol = [=[OtlpHttp]=]}}
 
 return M
