@@ -15,7 +15,7 @@ local context = require 'mc.context'
 local network_core = require 'network.core'
 local vos = require 'utils.vos'
 local custom_messages = require 'messages.custom'
-
+local m_control = require 'public.control'
 local error_code = require 'public.error'
 
 local module = {}
@@ -23,7 +23,6 @@ local module = {}
 module.initiator = c_initiator.new('N/A', 'N/A', 'N/A')
 
 local receiver_service_mdb_intf = 'bmc.kepler.Observability.Receiver'
-local regex_receiver_service_mdb_path = '/bmc/kepler/Observability/Receivers/(%d)'
 local module_name = 'observability'
 local DOMAIN_NAME_MAX_LEN = 255
 local ADDR_LIMIT_CHARACTER = "`~!@#$%^&*()_=+[{]}\\|;' ,<>/?\""
@@ -67,7 +66,7 @@ local function set_config(db, index, name, value)
 end
 
 local function after_change_enabled(obj, db, name, value, sender)
-    local ok = set_config(db, db.ReceiverId, name, value)
+    local ok = set_config(db, obj.ReceiverId, name, value)
     local index = obj.ReceiverId + 1
     local enabled_log = value and 'Enable' or 'Disable'
     local result = ok and 'successfully' or 'failed'
@@ -131,7 +130,7 @@ function module:register_receiver_service(db, bus)
 
     local ok, receiver_objs = pcall(function() return self.db:select(self.db.Receivers):all() end)
     if not ok then
-        log:error('get observability database failed. reson: %s', receiver_objs)
+        log:error('get observability database failed, reason: %s', receiver_objs)
         return
     end
 
@@ -153,6 +152,7 @@ function module:register_receiver_service(db, bus)
             return true
         end)
         receiver_service_obj.property_changed:on(function(name, value, sender)
+            self.control:set_state_flag(false)
             return receiver_config_changed_handle(receiver_service_obj, db, name, value, sender)
         end
         )
@@ -169,16 +169,8 @@ function module:check_receiver_service_property(obj, initiator, name, content)
     end
 end
 
-function module:test_submit_data(object, ctx)
-    local initiator = (context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator()
-    local receiver_id = string.match(object.path, regex_receiver_service_mdb_path)
-    if receiver_id then
-        local op_log = 'Test observability receiver' .. (receiver_id + 1) .. ' successfully'
-        log:operation(initiator, module_name, op_log)
-    end
-end
-
 function module:init(db, bus)
+    self.control = m_control.get_instance()
     self:register_receiver_service(db, bus)
 end
 
