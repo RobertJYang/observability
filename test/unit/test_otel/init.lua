@@ -8,3 +8,4 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 require 'test_otel.test_logs'
+require 'test_otel.test_trace'

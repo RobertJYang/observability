@@ -12,48 +12,45 @@
 namespace Otel {
 namespace Utils {
 
-void get_attributes(lua_State *L, AttributeMap &attributes)
+void get_attributes(lua_State *L, AttributeMap &attributes, int table_idx)
 {
+    if (!lua_istable(L, table_idx)) {
+        luaL_error(L, "invalid parameter, get attributes failed");
+    }
     lua_pushnil(L);
-    while (lua_next(L, 4) != 0) {
+    while (lua_next(L, table_idx) != 0) {
         if (!lua_isstring(L, -2)) {
-            luaL_error(L, "Attribute key must be string");
+            luaL_error(L, "attribute key must be string");
         }
         const char *key = lua_tostring(L, -2);
-        size_t len = 0;
-        const char *str = nullptr;
-
-        switch (lua_type(L, -1)) {
-            case LUA_TBOOLEAN: {
-                bool value = static_cast<bool>(lua_toboolean(L, -1));
-                attributes.emplace(key, value);
-                break;
-            }
-            case LUA_TNUMBER: {
-                if (lua_isinteger(L, -1)) {
-                    int64_t value = lua_tointeger(L, -1);
-                    attributes.emplace(key, value);
-                } else {
-                    double value = lua_tonumber(L, -1);
-                    attributes.emplace(key, value);
-                }
-                break;
-            }
-            case LUA_TSTRING: {
-                str = lua_tolstring(L, -1, &len);
-                attributes.emplace(key, nostd::string_view(str, len));
-                break;
-            }
-            case LUA_TNIL: {
-                attributes.emplace(key, "nil");
-                break;
-            }
-            default: {
-                luaL_error(L, "Unsupported type for key: %s", key);
-            }
-        }
+        AttributeValue value = get_attribute_value(L, -1);
+        attributes.emplace(key, value);
         lua_pop(L, 1);
     }
 }
+
+AttributeValue get_attribute_value(lua_State *L, int val_idx)
+{
+    AttributeValue value;
+    int type = lua_type(L, val_idx);
+    if (type == LUA_TNUMBER) {
+        if (lua_isinteger(L, val_idx)) {
+            value = static_cast<int64_t>(lua_tointeger(L, val_idx));
+        } else {
+            value = static_cast<double>(lua_tonumber(L, val_idx));
+        }
+    } else if (type == LUA_TSTRING) {
+        size_t len = 0;
+        const char* str = lua_tolstring(L, val_idx, &len);
+        return AttributeValue(nostd::string_view(str, len));
+    } else if (type == LUA_TBOOLEAN) {
+        value = static_cast<bool>(lua_toboolean(L, val_idx));
+    } else {
+        luaL_error(L, "%s: unsupported attribute value type", __FUNCTION__);
+    }
+
+    return value;
+}
+
 } // namespace Utils
 } // namespace Otel

@@ -122,7 +122,7 @@ static int lua_log(lua_State *L)
 
     AttributeMap attributes;
     if (lua_istable(L, 4)) {
-        Utils::get_attributes(L, attributes);
+        Utils::get_attributes(L, attributes, 4);
     }
     logger->Log(severity, nostd::string_view(body, len), attributes);
     return 0;
