@@ -1,0 +1,95 @@
+-- Copyright (c) 2025 Huawei Technologies Co., Ltd.
+-- openUBMC is licensed under Mulan PSL v2.
+-- You can use this software according to the terms and conditions of the Mulan PSL v2.
+-- You may obtain a copy of Mulan PSL v2 at:
+--         http://license.coscl.org.cn/MulanPSL2
+-- THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+-- EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+-- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+-- See the Mulan PSL v2 for more details.
+
+local class = require 'mc.class'
+local skynet = require 'skynet'
+local log = require 'mc.logging'
+local base_messages = require 'messages.base'
+local curl = require 'lcurl.core'
+local cjson = require 'cjson'
+local worker = require 'worker.core'
+local http = require 'http'
+
+local m = class()
+local regex_receiver_service_mdb_path = '/bmc/kepler/Observability/Receivers/(%d)'
+
+function m:ctor(db, module_name)
+    self.db = db
+    self.module_name = module_name
+
+    local ret = curl.global_init()
+    if ret ~= 0 then
+        log:error('curl global init failed, err:%s', ret)
+    end
+end
+
+local function easy_perform_worker()
+    local w = worker.new(1)
+    w:start_module('observability.lualib.mdb_server.test.curl_worker')
+
+    local timeout_count = 800
+    while not w:is_complete() do
+        timeout_count = timeout_count - 1
+        if timeout_count == 0 then
+            log:error('easy perform time out')
+            w:stop()
+            return {RetCode = -1}
+        end
+
+        skynet.sleep(10)
+    end
+
+    local ret = cjson.decode(w:get_global('g_result'))
+    w:stop()
+    return ret
+end
+
+function m:test_submit_data(object, ctx)
+    local receiver_id = string.match(object.path, regex_receiver_service_mdb_path)
+    if receiver_id == nil then
+        log:error("Get observability receiver id failed")
+        log:operation(ctx:get_initiator(), self.module_name, 'Test observability receiver failed')
+        error(base_messages.ServiceDisabled('Observability'))
+    end
+
+    local observability_obj = self.db:select(self.db.Observability):first()
+    local receiver_obj = self.db:select(self.db.Receivers):where(self.db.Receivers.ReceiverId:eq(receiver_id)):first()
+    local op_log = 'Test observability receiver' .. (receiver_id + 1) .. ' failed'
+
+    if observability_obj == nil or receiver_obj == nil then
+        log:error("Get observability config failed")
+        log:operation(ctx:get_initiator(), self.module_name, op_log)
+        error(base_messages.ServiceDisabled('Observability'))
+    end
+
+    if observability_obj.Enabled == false or receiver_obj.Enabled == false or receiver_obj.Address == '' then
+        log:error('Observability is not enabled or receiver %s address is empty, test failed', receiver_id + 1)
+        log:operation(ctx:get_initiator(), self.module_name, op_log)
+        error(base_messages.ServiceDisabled('Observability'))
+    end
+
+    local ret = easy_perform_worker()
+    local curl_code = ret and ret.CurlCode
+    local response_code = ret and ret.ResponseCode or 0
+
+    log:notice("test finish, curl code:%s, response code:%s", curl_code, response_code)
+    if curl_code ~= 0 or response_code == 0 then
+        log:operation(ctx:get_initiator(), self.module_name, op_log)
+        error(base_messages.CouldNotEstablishConnection(''))
+    elseif response_code < http.HTTP_OK or response_code >= http.HTTP_SPECIAL_RESPONSE then -- 响应码非2xx的都视作发送失败
+        log:operation(ctx:get_initiator(), self.module_name, op_log)
+        error(base_messages.CouldNotEstablishConnection(''))
+    end
+
+    op_log = 'Test observability receiver' .. (receiver_id + 1) .. ' successfully'
+    log:operation(ctx:get_initiator(), self.module_name, op_log)
+end
+
+return m

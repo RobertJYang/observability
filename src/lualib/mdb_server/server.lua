@@ -12,8 +12,7 @@ local log = require 'mc.logging'
 local service = require 'observability.service'
 local c_initiator = require 'mc.initiator'
 local context = require 'mc.context'
-
-local error_code = require 'public.error'
+local m_control = require 'public.control'
 
 local module  = {}
 
@@ -73,7 +72,7 @@ function module:register_observability_service(db, bus)
 
     local ok, obj = pcall(function() return self.db:select(self.db.Observability):first() end)
     if not ok then
-        log:error('get observability database failed. reson: %s', obj)
+        log:error('get observability database failed, reason: %s', obj)
         return
     end
     local observability_service = service:CreateObservability()
@@ -81,12 +80,14 @@ function module:register_observability_service(db, bus)
     observability_service_obj.Enabled = obj.Enabled
     observability_service_obj.TLSMode = obj.TLSMode
     observability_service_obj.property_changed:on(function(name, value, sender)
+        self.control:set_state_flag(true)
         return observability_config_changed_handle(observability_service_obj, db, name, value, sender)
     end
     )
 end
 
 function module:init(db, bus)
+    self.control = m_control.get_instance()
     self:register_observability_service(db, bus)
 end
 

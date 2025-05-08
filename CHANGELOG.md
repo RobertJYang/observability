@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.\
+## [1.80.5] - 2025-5-8
+实现fluent-bit进程启停控制
+实现可观测测试接口
+
 ## [1.80.4] - 2025-5-8
 修改为地址不能够设置为空
 

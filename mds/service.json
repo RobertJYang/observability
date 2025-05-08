@@ -2,7 +2,7 @@
     "name": "observability",
     "type": "application",
     "deployConfig": "interface.service",
-    "version": "1.80.4",
+    "version": "1.80.5",
     "author": "Huawei",
     "license": "Mulan PSL v2",
     "description": "",
@@ -23,11 +23,21 @@
     },
     "required": [
         {
+            "path": "/bmc/kepler/CertificateService",
+            "interface": "bmc.kepler.CertificateService",
+            "properties": {}
+        },
+        {
             "path": "*",
             "interface": "bmc.kepler.CertificateService.Certificate",
             "properties": {
                 "FilePath": ["subscribe"]
             }
+        },
+        {
+            "path": "/bmc/kepler/Managers/${ManagerId}/NetworkProtocol",
+            "interface": "bmc.kepler.Managers.NetworkProtocol",
+            "properties": {}
         }
     ]
 }
