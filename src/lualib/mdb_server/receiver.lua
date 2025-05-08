@@ -30,7 +30,7 @@ local ADDR_LIMIT_CHARACTER = "`~!@#$%^&*()_=+[{]}\\|;' ,<>/?\""
 
 local function check_addr_valid(content)
     if content == '' then
-        return error_code.E_OK
+        return error_code.E_ERR
     end
 
     -- IP地址长度不能长于255
