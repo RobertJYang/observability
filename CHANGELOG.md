@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.\
+## [1.80.4] - 2025-5-8
+修改为地址不能够设置为空
+
 ## [1.80.3] - 2025-5-7
 补充测试接收端连通性操作日志
 
