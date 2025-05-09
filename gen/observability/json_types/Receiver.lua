@@ -340,7 +340,7 @@ end
 
 Receiver.SubmitTestTelemetryDataReq = TSubmitTestTelemetryDataReq
 
-Receiver.interface = mdb.register_interface('bmc.kepler.Observability.Receiver', {
+Receiver.interface = mdb.register_interface('bmc.kepler.ObservabilityService.Receiver', {
     ReceiverId = {'y', {'EMIT_CHANGE'}, true, 0, false},
     Enabled = {'b', {'EMIT_CHANGE'}, false, false, false},
     Address = {'s', {'EMIT_CHANGE'}, false, '', false},

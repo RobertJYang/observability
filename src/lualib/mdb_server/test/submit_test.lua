@@ -18,7 +18,7 @@ local worker = require 'worker.core'
 local http = require 'http'
 
 local m = class()
-local regex_receiver_service_mdb_path = '/bmc/kepler/Observability/Receivers/(%d)'
+local regex_receiver_service_mdb_path = '/bmc/kepler/ObservabilityService/Receivers/(%d)'
 
 function m:ctor(db, module_name)
     self.db = db
@@ -59,7 +59,7 @@ function m:test_submit_data(object, ctx)
         error(base_messages.ServiceDisabled('Observability'))
     end
 
-    local observability_obj = self.db:select(self.db.Observability):first()
+    local observability_obj = self.db:select(self.db.ObservabilityService):first()
     local receiver_obj = self.db:select(self.db.Receivers):where(self.db.Receivers.ReceiverId:eq(receiver_id)):first()
     local op_log = 'Test observability receiver' .. (receiver_id + 1) .. ' failed'
 

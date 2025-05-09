@@ -1,10 +1,10 @@
 {
-    "Observability": {
-        "path": "/bmc/kepler/Observability",
+    "ObservabilityService": {
+        "path": "/bmc/kepler/ObservabilityService",
         "tableName": "t_observability",
         "tableType": "PoweroffPer",
         "interfaces": {
-            "bmc.kepler.Observability": {
+            "bmc.kepler.ObservabilityService": {
                 "properties": {
                     "Enabled": {
                         "privilege": {
@@ -40,11 +40,11 @@
         }
     },
     "Receivers": {
-        "path": "/bmc/kepler/Observability/Receivers/:Id",
+        "path": "/bmc/kepler/ObservabilityService/Receivers/:Id",
         "tableName": "t_observability_receivers",
         "tableType": "PoweroffPer",
         "interfaces": {
-            "bmc.kepler.Observability.Receiver": {
+            "bmc.kepler.ObservabilityService.Receiver": {
                 "properties": {
                     "ReceiverId": {
                         "ReceiverId": {

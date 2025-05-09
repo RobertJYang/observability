@@ -17,7 +17,7 @@ local c_object = require 'mc.orm.object'
 local orm_classes = {}
 
 function orm_classes.init(db)
-    orm_classes.Observability = c_object('Observability')
+    orm_classes.ObservabilityService = c_object('ObservabilityService')
     orm_classes.Receivers = c_object('Receivers')
 end
 

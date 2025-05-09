@@ -24,26 +24,26 @@ if not ok then
     datas = nil -- 如果没有datas配置，证明当前组件不需要datas，仅打开数据库
 end
 
-local ObservabilityTypes = require 'observability.json_types.Observability'
+local ObservabilityServiceTypes = require 'observability.json_types.ObservabilityService'
 local PropertiesTypes = require 'observability.json_types.Properties'
 local ReceiverTypes = require 'observability.json_types.Receiver'
 
-local Observability = mdb.register_object('/bmc/kepler/Observability', {
-    {name = 'bmc.kepler.Observability', interface = ObservabilityTypes.interface},
+local ObservabilityService = mdb.register_object('/bmc/kepler/ObservabilityService', {
+    {name = 'bmc.kepler.ObservabilityService', interface = ObservabilityServiceTypes.interface},
     {name = 'bmc.kepler.Object.Properties', interface = PropertiesTypes.interface}
 })
 
-function Observability:ctor()
-    self.path = '/bmc/kepler/Observability'
+function ObservabilityService:ctor()
+    self.path = '/bmc/kepler/ObservabilityService'
 end
 
-local Receivers = mdb.register_object('/bmc/kepler/Observability/Receivers/:Id', {
-    {name = 'bmc.kepler.Observability.Receiver', interface = ReceiverTypes.interface},
+local Receivers = mdb.register_object('/bmc/kepler/ObservabilityService/Receivers/:Id', {
+    {name = 'bmc.kepler.ObservabilityService.Receiver', interface = ReceiverTypes.interface},
     {name = 'bmc.kepler.Object.Properties', interface = PropertiesTypes.interface}
 })
 
 function Receivers:ctor(Id)
-    self.path = '/bmc/kepler/Observability/Receivers/' .. Id
+    self.path = '/bmc/kepler/ObservabilityService/Receivers/' .. Id
 end
 
 local model = require 'class.model'
@@ -52,21 +52,22 @@ local observability_service = class(app_base.Service)
 
 observability_service.package = 'observability'
 
-function observability_service:CreateObservability(prop_setting_cb)
-    return object_manage.create_object('Observability', 'Observability_0', '/bmc/kepler/Observability', prop_setting_cb)
+function observability_service:CreateObservabilityService(prop_setting_cb)
+    return object_manage.create_object('ObservabilityService', 'ObservabilityService_0',
+        '/bmc/kepler/ObservabilityService', prop_setting_cb)
 end
 
 function observability_service:CreateReceivers(Id, prop_setting_cb)
-    local path = '/bmc/kepler/Observability/Receivers/' .. Id
+    local path = '/bmc/kepler/ObservabilityService/Receivers/' .. Id
     return object_manage.create_object('Receivers', path, path, prop_setting_cb)
 end
 
-function observability_service:ImplObservabilityPropertiesGetOptions(cb)
-    model.ImplObservabilityPropertiesGetOptions(cb)
+function observability_service:ImplObservabilityServicePropertiesGetOptions(cb)
+    model.ImplObservabilityServicePropertiesGetOptions(cb)
 end
 
-function observability_service:ImplObservabilityPropertiesGetPropertiesByOptions(cb)
-    model.ImplObservabilityPropertiesGetPropertiesByOptions(cb)
+function observability_service:ImplObservabilityServicePropertiesGetPropertiesByOptions(cb)
+    model.ImplObservabilityServicePropertiesGetPropertiesByOptions(cb)
 end
 
 function observability_service:ImplReceiversReceiverSubmitTestTelemetryData(cb)

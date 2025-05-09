@@ -231,7 +231,7 @@ function m:fluent_bit_service_restart()
 end
 
 function m:update_fluent_bit_state()
-    local observability_obj = self.db:select(self.db.Observability):first()
+    local observability_obj = self.db:select(self.db.ObservabilityService):first()
     local receiver_obj = self.db:select(self.db.Receivers):where(self.db.Receivers.ReceiverId:eq(0)):first()
     if observability_obj == nil or receiver_obj == nil then
         log:error("Get observability config failed")
