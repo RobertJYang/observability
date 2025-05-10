@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.\
+## [1.80.7] - 2025-5-10
+修改资源树接口名称中的Observability为ObservabilityService
+
 ## [1.80.6] - 2025-5-10
 增加LICENSE文件
 

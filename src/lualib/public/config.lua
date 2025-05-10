@@ -263,7 +263,7 @@ end
 
 -- 获取持久化数据生成配置
 function m:get_persistence_config(receiver_id, need_export)
-    local observability_obj = self.db:select(self.db.Observability):first()
+    local observability_obj = self.db:select(self.db.ObservabilityService):first()
     local receiver_obj = self.db:select(self.db.Receivers):where(self.db.Receivers.ReceiverId:eq(receiver_id)):first()
     if observability_obj == nil or receiver_obj == nil then
         log:error("Get observability config failed")

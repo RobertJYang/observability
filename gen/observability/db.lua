@@ -15,7 +15,7 @@
 local Databases = require 'database'
 local Col = require 'database.column'
 
----@class ObservabilityTable: Table
+---@class ObservabilityServiceTable: Table
 ---@field Enabled FieldBase
 ---@field TLSMode FieldBase
 ---@field Id FieldBase
@@ -32,7 +32,7 @@ local Col = require 'database.column'
 ---@field select fun(db:DataBase, table: any, ...): SelectStatement
 ---@field update fun(db:DataBase, table: any, ...): UpdateStatement
 ---@field insert fun(db:DataBase, table: any, ...): InsertStatement
----@field Observability ObservabilityTable
+---@field ObservabilityService ObservabilityServiceTable
 ---@field Receivers ReceiversTable
 local ObservabilityDBDatabase = {}
 ObservabilityDBDatabase.__index = ObservabilityDBDatabase
@@ -41,7 +41,7 @@ function ObservabilityDBDatabase.new(path, datas)
     local db = Databases(path)
     local obj = {db = db}
 
-    obj.Observability = db:Table('t_observability', {
+    obj.ObservabilityService = db:Table('t_observability', {
         Enabled = Col.BooleandField():cid(1):persistence_key('protect_power_off'):null():default(false),
         TLSMode = Col.TextField():cid(2):persistence_key('protect_power_off'):null():default('\'TLS\''),
         Id = Col.IntegerField():cid(3):primary_key():persistence_key('protect_power_off'):max_length(8)

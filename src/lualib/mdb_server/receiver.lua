@@ -22,7 +22,7 @@ local module = {}
 
 module.initiator = c_initiator.new('N/A', 'N/A', 'N/A')
 
-local receiver_service_mdb_intf = 'bmc.kepler.Observability.Receiver'
+local receiver_service_mdb_intf = 'bmc.kepler.ObservabilityService.Receiver'
 local module_name = 'observability'
 local DOMAIN_NAME_MAX_LEN = 255
 local ADDR_LIMIT_CHARACTER = "`~!@#$%^&*()_=+[{]}\\|;' ,<>/?\""

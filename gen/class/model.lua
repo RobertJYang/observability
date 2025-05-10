@@ -16,24 +16,24 @@ local mdb = require 'mc.mdb'
 local class = require 'mc.class_mgnt'
 local privilege = require 'mc.privilege'
 
-local observability_class_types = require 'class.types.Observability'
-local observability_intf_types = require 'observability.json_types.Observability'
+local observability_service_class_types = require 'class.types.ObservabilityService'
+local observability_service_intf_types = require 'observability.json_types.ObservabilityService'
 local properties_intf_types = require 'observability.json_types.Properties'
 local receiver_intf_types = require 'observability.json_types.Receiver'
 
-local Observability = {
+local ObservabilityService = {
     ['table_name'] = 't_observability',
     ['prop_configs'] = {
         ['Id'] = {
             ['baseType'] = 'U8',
             ['usage'] = {'PoweroffPer'},
             ['primaryKey'] = true,
-            ['validator'] = observability_class_types.Id
+            ['validator'] = observability_service_class_types.Id
         }
     },
-    ['default_props'] = {['Id'] = observability_class_types.Id.default[1]},
+    ['default_props'] = {['Id'] = observability_service_class_types.Id.default[1]},
     ['mdb_prop_configs'] = {
-        ['bmc.kepler.Observability'] = {
+        ['bmc.kepler.ObservabilityService'] = {
             ['Enabled'] = {
                 ['baseType'] = 'Boolean',
                 ['readOnly'] = false,
@@ -42,7 +42,7 @@ local Observability = {
                 ['description'] = '遥测使能状态',
                 ['usage'] = {'PoweroffPer'},
                 ['privilege'] = {['read'] = {'ReadOnly'}, ['write'] = {'DiagnoseMgmt'}},
-                ['validator'] = observability_intf_types.Enabled
+                ['validator'] = observability_service_intf_types.Enabled
             },
             ['TLSMode'] = {
                 ['baseType'] = 'String',
@@ -53,7 +53,7 @@ local Observability = {
                 ['enum'] = {'TLS', 'mTLS'},
                 ['usage'] = {'PoweroffPer'},
                 ['privilege'] = {['read'] = {'ReadOnly'}, ['write'] = {'DiagnoseMgmt'}},
-                ['validator'] = observability_intf_types.TLSMode
+                ['validator'] = observability_service_intf_types.TLSMode
             }
         },
         ['bmc.kepler.Object.Properties'] = {
@@ -109,9 +109,9 @@ local Observability = {
             }
         }
     },
-    ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/Observability'),
+    ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/ObservabilityService'),
     ['new_mdb_objects'] = mdb.new_objects_builder({
-        ['bmc.kepler.Observability'] = {
+        ['bmc.kepler.ObservabilityService'] = {
             ['property_defaults'] = {['Enabled'] = false, ['TLSMode'] = 'TLS'},
             ['privileges'] = {
                 ['props'] = {
@@ -119,7 +119,7 @@ local Observability = {
                     ['TLSMode'] = {['read'] = privilege.ReadOnly, ['write'] = privilege.DiagnoseMgmt}
                 }
             },
-            ['interface_types'] = observability_intf_types
+            ['interface_types'] = observability_service_intf_types
         },
         ['bmc.kepler.Object.Properties'] = {
             ['property_defaults'] = {
@@ -135,7 +135,7 @@ local Observability = {
 local Receivers = {
     ['table_name'] = 't_observability_receivers',
     ['mdb_prop_configs'] = {
-        ['bmc.kepler.Observability.Receiver'] = {
+        ['bmc.kepler.ObservabilityService.Receiver'] = {
             ['ReceiverId'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
@@ -213,7 +213,7 @@ local Receivers = {
         }
     },
     ['mdb_method_configs'] = {
-        ['bmc.kepler.Observability.Receiver'] = {['SubmitTestTelemetryData'] = {['req'] = {}, ['rsp'] = {}}},
+        ['bmc.kepler.ObservabilityService.Receiver'] = {['SubmitTestTelemetryData'] = {['req'] = {}, ['rsp'] = {}}},
         ['bmc.kepler.Object.Properties'] = {
             ['GetOptions'] = {
                 ['req'] = {
@@ -244,9 +244,9 @@ local Receivers = {
             }
         }
     },
-    ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/Observability/Receivers/:Id'),
+    ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/ObservabilityService/Receivers/:Id'),
     ['new_mdb_objects'] = mdb.new_objects_builder({
-        ['bmc.kepler.Observability.Receiver'] = {
+        ['bmc.kepler.ObservabilityService.Receiver'] = {
             ['property_defaults'] = {
                 ['ReceiverId'] = 0,
                 ['Enabled'] = false,
@@ -278,13 +278,13 @@ local Receivers = {
 local M = {}
 
 function M.init(bus)
-    class('Observability', Observability):set_bus(bus)
+    class('ObservabilityService', ObservabilityService):set_bus(bus)
     class('Receivers', Receivers):set_bus(bus)
 end
 
 -- The callback needs to be registered during app initialization
-function M.ImplObservabilityPropertiesGetOptions(cb)
-    class('Observability')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
+function M.ImplObservabilityServicePropertiesGetOptions(cb)
+    class('ObservabilityService')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
         local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
         local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
@@ -292,8 +292,8 @@ function M.ImplObservabilityPropertiesGetOptions(cb)
 end
 
 -- The callback needs to be registered during app initialization
-function M.ImplObservabilityPropertiesGetPropertiesByOptions(cb)
-    class('Observability')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
+function M.ImplObservabilityServicePropertiesGetPropertiesByOptions(cb)
+    class('ObservabilityService')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
         local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
         local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
@@ -302,7 +302,7 @@ end
 
 -- The callback needs to be registered during app initialization
 function M.ImplReceiversReceiverSubmitTestTelemetryData(cb)
-    class('Receivers')['bmc.kepler.Observability.Receiver'].SubmitTestTelemetryData = function(obj, ctx, ...)
+    class('Receivers')['bmc.kepler.ObservabilityService.Receiver'].SubmitTestTelemetryData = function(obj, ctx, ...)
         local req = receiver_intf_types.SubmitTestTelemetryDataReq.new(...):validate(nil, nil, true)
         local rsp = receiver_intf_types.SubmitTestTelemetryDataRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)

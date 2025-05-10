@@ -18,12 +18,12 @@ local module  = {}
 
 module.initiator = c_initiator.new('N/A', 'N/A', 'N/A')
 
-local observability_service_mdb_intf = 'bmc.kepler.Observability'
+local observability_service_mdb_intf = 'bmc.kepler.ObservabilityService'
 local module_name = 'observability'
 
 local function set_config(db, name, value)
     local ok, err = pcall(function()
-        db:update(db.Observability):value({[name] = value}):exec()
+        db:update(db.ObservabilityService):value({[name] = value}):exec()
     end)
     if not ok then
         log:error('save property %s to db failed, reason: %s', name, err)
@@ -70,12 +70,12 @@ function module:register_observability_service(db, bus)
     self.db = db
     self.bus = bus
 
-    local ok, obj = pcall(function() return self.db:select(self.db.Observability):first() end)
+    local ok, obj = pcall(function() return self.db:select(self.db.ObservabilityService):first() end)
     if not ok then
         log:error('get observability database failed, reason: %s', obj)
         return
     end
-    local observability_service = service:CreateObservability()
+    local observability_service = service:CreateObservabilityService()
     local observability_service_obj = observability_service:get_mdb_object(observability_service_mdb_intf)
     observability_service_obj.Enabled = obj.Enabled
     observability_service_obj.TLSMode = obj.TLSMode
