@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.\
+## [1.80.6] - 2025-5-10
+增加LICENSE文件
+
 ## [1.80.5] - 2025-5-8
 实现fluent-bit进程启停控制
 实现可观测测试接口
