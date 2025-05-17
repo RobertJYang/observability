@@ -24,3 +24,4 @@ temp
 **/conanbase.py
 CMakePresets.json
 conan_toolchain.cmake
+.vscode
