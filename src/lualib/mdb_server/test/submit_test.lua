@@ -19,6 +19,9 @@ local http = require 'http'
 
 local m = class()
 local regex_receiver_service_mdb_path = '/bmc/kepler/ObservabilityService/Receivers/(%d)'
+local pending_count = 0
+local pending_req = {}
+local MAX_CONCURRENT_REQUEST_NUM<const> = 10 --最多同时处理10个请求
 
 function m:ctor(db, module_name)
     self.db = db
@@ -31,23 +34,40 @@ function m:ctor(db, module_name)
 end
 
 local function easy_perform_worker()
-    local w = worker.new(1)
-    w:start_module('observability.lualib.mdb_server.test.curl_worker')
+    pending_count = pending_count + 1
+    if pending_count > MAX_CONCURRENT_REQUEST_NUM then
+        pending_req[#pending_req + 1] = coroutine.running()
+        skynet.wait()
+    end
+    local ok, ret = pcall(function()
+        local w = worker.new(1)
+        w:start_module('observability.lualib.mdb_server.test.curl_worker')
 
-    local timeout_count = 800
-    while not w:is_complete() do
-        timeout_count = timeout_count - 1
-        if timeout_count == 0 then
-            log:error('easy perform time out')
-            w:stop()
-            return {RetCode = -1}
+        local timeout_count = 800
+        while not w:is_complete() do
+            timeout_count = timeout_count - 1
+            if timeout_count == 0 then
+                log:error('easy perform time out')
+                w:stop()
+                return {RetCode = -1}
+            end
+
+            skynet.sleep(10)
         end
 
-        skynet.sleep(10)
+        local ret = cjson.decode(w:get_global('g_result'))
+        w:stop()
+        return ret
+    end)
+    if not ok then
+        log:error("submit observability test message failed, reason: %s", ret)
+        ret = {RetCode = -1}
     end
-
-    local ret = cjson.decode(w:get_global('g_result'))
-    w:stop()
+    pending_count = pending_count - 1
+    local co = table.remove(pending_req, 1)
+    if co then
+        skynet.wakeup(co)
+    end
     return ret
 end
 
