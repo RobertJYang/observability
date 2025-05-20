@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.\
+## [1.80.9] - 2025-5-20
+测试报文增加协程逻辑，限制worker并发次数
+
 ## [1.80.8] - 2025-5-12
 删除customization.py中移动libyaml库的操作
 
