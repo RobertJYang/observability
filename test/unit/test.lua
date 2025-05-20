@@ -25,12 +25,6 @@ utils.chdir(current_file_dir)
 logging:setPrint(nil)
 logging:setLevel(logging.INFO)
 
-TestObservabilityCfg = {}
-
-function TestObservabilityCfg:setupClass()
-end
-
-function TestObservabilityCfg:teardownClass()
-end
+require 'test_otel'
 
 os.exit(lu.LuaUnit.run())

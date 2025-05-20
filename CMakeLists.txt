@@ -12,7 +12,9 @@ include(${CMAKE_BINARY_DIR}/conanbuildinfo.cmake)
 conan_basic_setup()
 
 set(APP_INSTALL_DIR opt/bmc/apps/${PROJECT_NAME})
+set(LUACLIB_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src/lualib-src)
 set(LUACLIB_INSTALL_DIR ${APP_INSTALL_DIR}/luaclib)
+add_subdirectory("src/lualib-src")
 
 install(DIRECTORY src/lualib DESTINATION ${APP_INSTALL_DIR} OPTIONAL)
 install(DIRECTORY include/ DESTINATION opt/bmc/lualib OPTIONAL)

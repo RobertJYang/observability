@@ -2,7 +2,7 @@
     "name": "observability",
     "type": "application",
     "deployConfig": "interface.service",
-    "version": "1.80.9",
+    "version": "1.80.10",
     "author": "Huawei",
     "license": "Mulan PSL v2",
     "description": "",
@@ -18,6 +18,9 @@
             },
             {
                 "conan": "mdb_interface/[>=1.80.1]"
+            },
+            {
+                "conan": "opentelemetry/1.13.0.002"
             }
         ]
     },

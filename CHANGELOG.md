@@ -1,5 +1,8 @@
 # Changelog
-All notable changes to this project will be documented in this file.\
+All notable changes to this project will be documented in this file.
+## [1.80.10] - 2025-5-20
+支持应用框架提供日志数据采集和存储接口
+
 ## [1.80.9] - 2025-5-20
 测试报文增加协程逻辑，限制worker并发次数
 
