@@ -19,7 +19,8 @@ using AttributeMap = std::unordered_map<std::string, AttributeValue>;
 
 namespace Utils {
 
-void get_attributes(lua_State *L, AttributeMap &attributes);
+void get_attributes(lua_State *L, AttributeMap &attributes, int table_idx);
+AttributeValue get_attribute_value(lua_State *L, int val_idx);
 
 } // namespace Utils
 } // namespace Otel
