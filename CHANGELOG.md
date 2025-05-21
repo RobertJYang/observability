@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.12] - 2025-5-20
+支持应用框架提供度量数据采集和存储接口
+
 ## [1.80.11] - 2025-5-20
 支持应用框架提供跟踪数据采集和存储接口
 

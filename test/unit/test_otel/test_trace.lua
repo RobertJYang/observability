@@ -9,8 +9,8 @@
 -- See the Mulan PSL v2 for more details.
 local lu = require 'luaunit'
 local trace = require 'otel.trace'
-local project_dir = os.getenv('PROJECT_DIR')
-local dump_file = project_dir .. '/test/.test_temp_data/span_test.txt'
+local utils = require 'mc.utils'
+local dump_file = './span_test.txt'
 
 TestTrace = {}
 
@@ -29,6 +29,7 @@ function TestTrace:setupClass()
 end
 
 function TestTrace:teardownClass()
+    utils.remove_file(dump_file)
 end
 
 function TestTrace:test_set_attribute()

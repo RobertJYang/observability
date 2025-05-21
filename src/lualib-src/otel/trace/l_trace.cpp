@@ -230,8 +230,7 @@ static SpanContext restore_context(lua_State* L, int index) {
 
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
 // 创建输出流导出器
-char* env_path = getenv("PROJECT_DIR");
-std::string file_path = std::string(env_path) + "/test/.test_temp_data/span_test.txt";
+std::string file_path = "./span_test.txt";
 static std::ofstream file(file_path);
 std::ostream& sout = file;
 
