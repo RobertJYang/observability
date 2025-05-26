@@ -12,6 +12,7 @@
 #include <lua.hpp>
 #include <unordered_map>
 #include "opentelemetry/common/attribute_value.h"
+#include "logging.h"
 namespace Otel {
 namespace nostd = opentelemetry::nostd;
 using AttributeValue = opentelemetry::common::AttributeValue;
@@ -21,6 +22,7 @@ namespace Utils {
 
 void get_attributes(lua_State *L, AttributeMap &attributes, int table_idx);
 AttributeValue get_attribute_value(lua_State *L, int val_idx);
+void init_service_name();
 
 } // namespace Utils
 } // namespace Otel

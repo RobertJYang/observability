@@ -240,6 +240,7 @@ static void init_tracer_provider()
     if (hasProvider) {
         return;
     }
+    Utils::init_service_name();
     auto exporter = opentelemetry::exporter::trace::OStreamSpanExporterFactory::Create(sout);
 
     // 创建处理器
@@ -268,6 +269,7 @@ static void init_tracer_provider(int max_size=2048, int delay_millies=5000, int 
     if (hasProvider) {
         return;
     }
+    Utils::init_service_name();
     // 创建grpc导出器
     opentelemetry::exporter::otlp::OtlpGrpcExporterOptions opts;
     opts.endpoint = "localhost:44318";
@@ -385,7 +387,9 @@ static int add_event(lua_State *L)
     }
 
     AttributeMap attributes;
-    Utils::get_attributes(L, attributes, 3);
+    if (lua_gettop(L) >= 3) {
+        Utils::get_attributes(L, attributes, 3);
+    }
 
     lua_span->span->AddEvent(name, attributes);
     return 0;
@@ -398,7 +402,9 @@ static int add_link(lua_State *L)
     SpanContext ctx = LTracer::restore_context(L, 2);
 
     AttributeMap attributes;
-    Utils::get_attributes(L, attributes, 3);
+    if (lua_gettop(L) >= 3) {
+        Utils::get_attributes(L, attributes, 3);
+    }
 
     lua_span->span->AddLink(ctx, attributes);
     return 0;

@@ -2,7 +2,7 @@
     "name": "observability",
     "type": "application",
     "deployConfig": "interface.service",
-    "version": "1.80.12",
+    "version": "1.80.13",
     "author": "Huawei",
     "license": "Mulan PSL v2",
     "description": "",

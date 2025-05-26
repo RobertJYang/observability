@@ -14,6 +14,7 @@ target_include_directories(${OTEL_LIB}
 
 target_link_libraries(${OTEL_LIB}
     PUBLIC ${CONAN_LIBS_OPENTELEMETRY}
+    PUBLIC logging
 )
 
 set_target_properties(${OTEL_LIB} PROPERTIES PREFIX "")
