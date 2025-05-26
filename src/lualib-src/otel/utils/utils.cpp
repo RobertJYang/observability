@@ -52,5 +52,12 @@ AttributeValue get_attribute_value(lua_State *L, int val_idx)
     return value;
 }
 
+void init_service_name()
+{
+    std::string attr = "service.name=";
+    attr.append(get_log_module_name());
+    setenv("OTEL_RESOURCE_ATTRIBUTES", attr.c_str(), 1);
+}
+
 } // namespace Utils
 } // namespace Otel

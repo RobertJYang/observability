@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.13] - 2025-5-26
+1. 优化服务显示;
+2. trace功能支持attribute字段可选
+
 ## [1.80.12] - 2025-5-20
 支持应用框架提供度量数据采集和存储接口
 

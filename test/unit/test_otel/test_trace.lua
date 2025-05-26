@@ -62,7 +62,8 @@ function TestTrace:test_add_event()
     local span = self.tracer:start_span("test_add_event", {method = "test_add_event"}, {})
     lu.assertEquals(span:is_recording(), true)
 
-    span:add_event("testing add event", {opcode = 1})
+    span:add_event("testing add event")
+    span:add_event("testing add event1", {opcode = 1})
 
     lu.assertErrorMsgContains("invalid parameter, add event failed", function()
         span:add_event({}, {})
@@ -79,6 +80,7 @@ function TestTrace:test_add_event()
     local content = readfile(dump_file)
     lu.assertStrContains(content, "name          : test_add_event")
     lu.assertStrContains(content, "name          : testing add event")
+    lu.assertStrContains(content, "name          : testing add event1")
     lu.assertStrContains(content, "opcode: 1")
 end
 
@@ -86,7 +88,7 @@ function TestTrace:test_add_link()
     local span = self.tracer:start_span("test_add_link", {method = "test_add_link"}, {})
     lu.assertEquals(span:is_recording(), true)
     local spancontext = self.span:get_context()
-
+    span:add_link(spancontext)
     span:add_link(spancontext, {link = "parent span"})
 
     span:finish()
