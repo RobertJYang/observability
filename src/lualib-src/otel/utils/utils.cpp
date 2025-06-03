@@ -8,6 +8,9 @@
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
+#include <mutex>
+
+#include "common/custom_log_handler.h"
 #include "utils.h"
 namespace Otel {
 namespace Utils {
@@ -52,11 +55,20 @@ AttributeValue get_attribute_value(lua_State *L, int val_idx)
     return value;
 }
 
-void init_service_name()
+void initialize_telemetry()
 {
-    std::string attr = "service.name=";
-    attr.append(get_log_module_name());
-    setenv("OTEL_RESOURCE_ATTRIBUTES", attr.c_str(), 1);
+    static std::once_flag init_flag;
+    std::call_once(init_flag, []() {
+        // 设置日志模块
+        auto cust_log_handler = new Common::CustomLogHandler{};
+        cust_log_handler->SetModuleName(get_log_module_name());
+        auto log_handler = nostd::shared_ptr<internal_log::LogHandler>(cust_log_handler);
+        internal_log::GlobalLogHandler::SetLogHandler(log_handler);
+        // 设置服务名
+        std::string attr = "service.name=";
+        attr.append(get_log_module_name());
+        setenv("OTEL_RESOURCE_ATTRIBUTES", attr.c_str(), 1);
+    });
 }
 
 } // namespace Utils

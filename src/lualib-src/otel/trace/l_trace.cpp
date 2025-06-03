@@ -240,7 +240,7 @@ static void init_tracer_provider()
     if (hasProvider) {
         return;
     }
-    Utils::init_service_name();
+    Utils::initialize_telemetry();
     auto exporter = opentelemetry::exporter::trace::OStreamSpanExporterFactory::Create(sout);
 
     // 创建处理器
@@ -269,7 +269,7 @@ static void init_tracer_provider(int max_size=2048, int delay_millies=5000, int 
     if (hasProvider) {
         return;
     }
-    Utils::init_service_name();
+    Utils::initialize_telemetry();
     // 创建grpc导出器
     opentelemetry::exporter::otlp::OtlpGrpcExporterOptions opts;
     opts.endpoint = "localhost:44318";
