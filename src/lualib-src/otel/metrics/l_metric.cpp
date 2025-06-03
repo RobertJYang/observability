@@ -45,7 +45,7 @@ public:
             return;
         }
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
-        Utils::init_service_name();
+        Utils::initialize_telemetry();
         file.open("./metrics.txt");
         auto exporter = opentelemetry::exporter::metrics::OStreamMetricExporterFactory::Create(file);
         metrics_sdk::PeriodicExportingMetricReaderOptions options;
@@ -60,7 +60,7 @@ public:
         metrics_api::Provider::SetMeterProvider(m_provider);
 
 #else
-        Utils::init_service_name();
+        Utils::initialize_telemetry();
         opentelemetry::exporter::otlp::OtlpGrpcMetricExporterOptions opts;
         opts.endpoint = "localhost:44318";
         opts.use_ssl_credentials = false;

@@ -1,4 +1,3 @@
-
 /* Copyright (c) 2024 Huawei Technologies Co., Ltd.
  * openUBMC is licensed under Mulan PSL v2.
  * You can use this software according to the terms and conditions of the Mulan PSL v2.
@@ -9,6 +8,9 @@
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
+#ifndef OTEL_UTILS_H
+#define OTEL_UTILS_H
+
 #include <lua.hpp>
 #include <unordered_map>
 #include "opentelemetry/common/attribute_value.h"
@@ -22,7 +24,9 @@ namespace Utils {
 
 void get_attributes(lua_State *L, AttributeMap &attributes, int table_idx);
 AttributeValue get_attribute_value(lua_State *L, int val_idx);
-void init_service_name();
+void initialize_telemetry();
 
 } // namespace Utils
 } // namespace Otel
+
+#endif // OTEL_UTILS_H

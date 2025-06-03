@@ -38,7 +38,7 @@ public:
     LuaOtelLoggerProvider()
     {
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
-        Utils::init_service_name();
+        Utils::initialize_telemetry();
         file.open("./otel_logs.txt");
         auto exporter = opentelemetry::exporter::logs::OStreamLogRecordExporterFactory::Create(file);
         logs_sdk::BatchLogRecordProcessorOptions options;
@@ -48,7 +48,7 @@ public:
         logs_api::Provider::SetLoggerProvider(provider);
         m_provider = provider;
 #else
-        Utils::init_service_name();
+        Utils::initialize_telemetry();
         otlp::OtlpGrpcLogRecordExporterOptions opts;
         opts.endpoint = "localhost:44318";
         opts.use_ssl_credentials = false;
