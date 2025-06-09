@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.15] - 2025-6-9
+- 调整日志等级由info为error
+- 修改数据过长导致otelcol接收失败问题
+
 ## [1.80.14] - 2025-6-03
 1. 优化opentelemetry日志打印
 
