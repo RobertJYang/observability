@@ -10,6 +10,7 @@
  */
 #include <lua.hpp>
 #include <mutex>
+#include <map>
 #include "opentelemetry/metrics/meter.h"
 #include "opentelemetry/metrics/provider.h"
 #include "opentelemetry/metrics/meter_provider.h"
@@ -109,6 +110,41 @@ private:
 #endif
 };
 
+class SharedCounter {
+public:
+    SharedCounter(nostd::unique_ptr<metrics_api::Counter<double>> counter) : m_counter(std::move(counter))
+    {
+    }
+
+    void Add(double value, AttributeMap &attributes)
+    {
+        std::lock_guard<std::mutex> guard(m_mutex);
+        m_counter->Add(value, attributes);
+    }
+
+private:
+    nostd::unique_ptr<metrics_api::Counter<double>> m_counter;
+    std::mutex m_mutex;
+};
+
+class SharedUpDownCounter{
+public:
+    SharedUpDownCounter(nostd::unique_ptr<metrics_api::UpDownCounter<double>> updowncounter)
+        : m_updowncounter(std::move(updowncounter))
+    {
+    }
+
+    void Add(double value, AttributeMap &attributes)
+    {
+        std::lock_guard<std::mutex> guard(m_mutex);
+        m_updowncounter->Add(value, attributes);
+    }
+
+private:
+    nostd::unique_ptr<metrics_api::UpDownCounter<double>> m_updowncounter;
+    std::mutex m_mutex;
+};
+
 static LuaOtelMeterProvider meterProvider;
 
 class LuaOtelMeter {
@@ -123,16 +159,34 @@ public:
         meterProvider.ForceFlush(timeout);
     }
 
-    nostd::unique_ptr<metrics_api::Counter<double>> CreateDoubleCounter(
+    nostd::shared_ptr<SharedCounter> CreateDoubleCounter(
         nostd::string_view name, nostd::string_view description, nostd::string_view unit)
     {
-        return m_meter->CreateDoubleCounter(name, description, unit);
+        std::lock_guard<std::mutex> guard(counter_mutex);
+        auto iter = counter_map.find(name.data());
+        if (iter != counter_map.end()) {
+            return iter->second;
+        }
+        nostd::unique_ptr<metrics_api::Counter<double>> m = m_meter->CreateDoubleCounter(name, description, unit);
+        nostd::shared_ptr<SharedCounter> n = nostd::shared_ptr<SharedCounter>(new SharedCounter(std::move(m)));
+        counter_map.insert(std::pair<std::string, nostd::shared_ptr<SharedCounter>>(name.data(), n));
+        return n;
     }
 
-    nostd::unique_ptr<metrics_api::UpDownCounter<double>> CreateDoubleUpDownCounter(
+    nostd::shared_ptr<SharedUpDownCounter> CreateDoubleUpDownCounter(
         nostd::string_view name, nostd::string_view description, nostd::string_view unit)
     {
-        return m_meter->CreateDoubleUpDownCounter(name, description, unit);
+        std::lock_guard<std::mutex> guard(updowncounter_mutex);
+        auto iter = updowncounter_map.find(name.data());
+        if (iter != updowncounter_map.end()) {
+            return iter->second;
+        }
+        nostd::unique_ptr<metrics_api::UpDownCounter<double>> m =
+            m_meter->CreateDoubleUpDownCounter(name, description, unit);
+        nostd::shared_ptr<SharedUpDownCounter> n =
+            nostd::shared_ptr<SharedUpDownCounter>(new SharedUpDownCounter(std::move(m)));
+        updowncounter_map.insert(std::pair<std::string, nostd::shared_ptr<SharedUpDownCounter>>(name.data(), n));
+        return n;
     }
 
     nostd::shared_ptr<metrics_api::ObservableInstrument> CreateDoubleObservableCounter(
@@ -154,15 +208,24 @@ public:
     }
 
 private:
+    static std::map<std::string, nostd::shared_ptr<SharedCounter>> counter_map;
+    static std::mutex counter_mutex;
+    static std::map<std::string, nostd::shared_ptr<SharedUpDownCounter>> updowncounter_map;
+    static std::mutex updowncounter_mutex;
     nostd::shared_ptr<metrics_api::Meter> m_meter;
 };
 
+std::mutex LuaOtelMeter::counter_mutex;
+std::map<std::string, nostd::shared_ptr<SharedCounter>> LuaOtelMeter::counter_map;
+std::mutex LuaOtelMeter::updowncounter_mutex;
+std::map<std::string, nostd::shared_ptr<SharedUpDownCounter>> LuaOtelMeter::updowncounter_map;
+
 struct LuaCounter {
-    nostd::unique_ptr<metrics_api::Counter<double>> counter;
+    nostd::shared_ptr<SharedCounter> counter;
 };
 
 struct LuaUpDownCounter {
-    nostd::unique_ptr<metrics_api::UpDownCounter<double>> updowncounter;
+    nostd::shared_ptr<SharedUpDownCounter> updowncounter;
 };
 
 struct LuaObservableCounter {
@@ -252,10 +315,9 @@ static int l_create_counter(lua_State *L)
     const char *unit = luaL_optstring(L, 4, "");
     validate_unit(L, unit);
 
-    auto counter = lua_meter->CreateDoubleCounter(name, description, unit);
     void *ud = lua_newuserdata(L, sizeof(LuaCounter));
     LuaCounter *lua_counter = new (ud) LuaCounter();
-    lua_counter->counter = std::move(counter);
+    lua_counter->counter = lua_meter->CreateDoubleCounter(name, description, unit);
     luaL_getmetatable(L, "Counter");
     lua_setmetatable(L, -2);
 
@@ -271,10 +333,9 @@ static int l_create_updowncounter(lua_State *L)
     const char *unit = luaL_optstring(L, 4, "");
     validate_unit(L, unit);
 
-    auto updowncounter = lua_meter->CreateDoubleUpDownCounter(name, description, unit);
     void *ud = lua_newuserdata(L, sizeof(LuaUpDownCounter));
     LuaUpDownCounter *lua_updowncounter = new (ud) LuaUpDownCounter();
-    lua_updowncounter->updowncounter = std::move(updowncounter);
+    lua_updowncounter->updowncounter = lua_meter->CreateDoubleUpDownCounter(name, description, unit);
     luaL_getmetatable(L, "UpDownCounter");
     lua_setmetatable(L, -2);
 
@@ -418,7 +479,8 @@ static int l_add_observable_counter_callback(lua_State *L)
 
 static int l_add_observable_updowncounter_callback(lua_State *L)
 {
-    LuaObservableUpDownCounter *observableupdowncounter = (LuaObservableUpDownCounter *)luaL_checkudata(L, 1, "ObservableUpDownCounter");
+    LuaObservableUpDownCounter *observableupdowncounter =
+        (LuaObservableUpDownCounter *)luaL_checkudata(L, 1, "ObservableUpDownCounter");
     return l_add_observable_callback(L, observableupdowncounter->observableupdowncounter.get());
 }
 
@@ -458,7 +520,8 @@ static int l_observable_counter_gc(lua_State *L)
 
 static int l_observable_updowncounter_gc(lua_State *L)
 {
-    LuaObservableUpDownCounter *lua_observable_updowncounter = (LuaObservableUpDownCounter *)luaL_checkudata(L, 1, "ObservableUpDownCounter");
+    LuaObservableUpDownCounter *lua_observable_updowncounter =
+        (LuaObservableUpDownCounter *)luaL_checkudata(L, 1, "ObservableUpDownCounter");
     lua_observable_updowncounter->~LuaObservableUpDownCounter();
     return 0;
 }
