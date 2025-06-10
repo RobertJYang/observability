@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.16] - 2025-6-10
+- 支持skynet服务共用同步仪器
+
 ## [1.80.15] - 2025-6-9
 - 调整日志等级由info为error
 - 修改数据过长导致otelcol接收失败问题
