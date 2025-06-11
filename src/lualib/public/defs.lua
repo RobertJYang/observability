@@ -13,7 +13,7 @@ local defs = {}
 defs.FLUENT_BIT_LISTEN_ADDRESS = '127.0.0.1'
 defs.FLUENT_BIT_LISTEN_PORT = '44318'
 
-defs.FLUENT_BIT_CFG_PATH = '/data/trust/etc/fluent-bit.conf'
+defs.FLUENT_BIT_CFG_PATH = '/data/trust/etc/fluent-bit.yaml'
 defs.TLS_CA_FILE_PATH = '/dev/shm/ca-bundle.crt'
 defs.HTTPS_CERTIFICATES_PATH = '/bmc/kepler/Managers/1/NetworkProtocol/HTTPS/Certificates/1'
 defs.CERTIFICATE_INTERFACE = 'bmc.kepler.CertificateService.Certificate'

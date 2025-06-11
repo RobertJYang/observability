@@ -24,36 +24,26 @@ local m = class()
 
 -- 固定配置
 local g_fixed_config = {
-    '[SERVICE] ',
-    '    flush        1',
-    '    daemon       Off',
-    '    log_level    error',
-    '    parsers_file /etc/fluent-bit/parsers.conf',
-    '    plugins_file /etc/fluent-bit/plugins.conf',
-    '    http_server  Off',
-    '    http_listen  127.0.0.1',
-    '    http_port    2020',
-    '    storage.metrics on\n',
-    '[INPUT] ',
-    '    name   opentelemetry',
-    '    listen ' .. defs.FLUENT_BIT_LISTEN_ADDRESS,
-    '    port   ' .. defs.FLUENT_BIT_LISTEN_PORT,
+    'service:',
+    '  flush: 1',
+    '  log_level: error',
     '',
-    '[OUTPUT] ',
-    '    name   opentelemetry',
-    '    Match  *',
-    '    Metrics_uri   /v1/metrics',
-    '    Logs_uri      /v1/logs',
-    '    Traces_uri    /v1/traces',
-    '    Log_response_payload True',
-    '    http2         Off',
-    '    Tls           On',
-    '    Tls.verify    On',
-    '    logs_body_key $message',
-    '    logs_span_id_message_key  span_id',
-    '    logs_trace_id_message_key trace_id',
-    '    logs_severity_text_message_key loglevel',
-    '    logs_severity_number_message_key lognum\n'
+    'pipeline:',
+    '  inputs:',
+    '    - name: opentelemetry',
+    '      listen: ' .. defs.FLUENT_BIT_LISTEN_ADDRESS,
+    '      port: ' .. defs.FLUENT_BIT_LISTEN_PORT,
+    '',
+    '  outputs:',
+    '    - name: opentelemetry',
+    '      match: \"*\"',
+    '      metrics_uri: /v1/metrics',
+    '      logs_uri: /v1/logs',
+    '      traces_uri: /v1/traces',
+    '      log_response_payload: true',
+    '      http2: off',
+    '      tls: on',
+    '      tls.verify: on\n',
 }
 
 function m:ctor(db)
@@ -120,7 +110,7 @@ function m:generate(need_export)
     local config_path = defs.FLUENT_BIT_CFG_PATH
 
     local new_config_str = fixed_config .. per_config
-    local ok = m:write_config_to_file('fluent-bit.conf', new_config_str, config_path)
+    local ok = m:write_config_to_file('fluent-bit.yaml', new_config_str, config_path)
     if not ok then
         log:error('Write config to file failed')
         return false
@@ -234,7 +224,7 @@ end
 
 local function add_tls_config(cfg, obj, need_export)
     -- TLS单向和双向认证配置
-    cfg[#cfg + 1] = string.format('    tls.ca_file %s\n', defs.TLS_CA_FILE_PATH)
+    cfg[#cfg + 1] = string.format('      tls.ca_file: %s\n', defs.TLS_CA_FILE_PATH)
 
     -- 双向认证需要加载客户端证书
     if obj.TLSMode == "mTLS" then
@@ -255,8 +245,8 @@ local function add_tls_config(cfg, obj, need_export)
             return false
         end
 
-        cfg[#cfg + 1] = string.format('    tls.crt_file %s\n', cert_path)
-        cfg[#cfg + 1] = string.format('    tls.key_file %s\n', defs.SSL_KEY_FILE_PATH)
+        cfg[#cfg + 1] = string.format('      tls.crt_file: %s\n', cert_path)
+        cfg[#cfg + 1] = string.format('      tls.key_file: %s\n', defs.SSL_KEY_FILE_PATH)
     end
 
     return true
@@ -272,8 +262,8 @@ function m:get_persistence_config(receiver_id, need_export)
     end
 
     local config = {}
-    config[#config + 1] = string.format('    Host %s\n', receiver_obj.Address)
-    config[#config + 1] = string.format('    Port %s\n', receiver_obj.Port)
+    config[#config + 1] = string.format('      host: %s\n', receiver_obj.Address)
+    config[#config + 1] = string.format('      port: %s\n', receiver_obj.Port)
 
     local ok = add_tls_config(config, observability_obj, need_export)
     if not ok then
