@@ -135,7 +135,7 @@ function m:start_fluent_bit_service(service_name)
         return false
     end
 
-    local cmd = '/bin/fluent-bit -c /data/trust/etc/fluent-bit.conf -l /dev/shm/log/net_stream.log &'
+    local cmd = '/bin/fluent-bit -c /data/trust/etc/fluent-bit.yaml -l /dev/shm/log/net_stream.log &'
     local ok, ret = pcall(vos.system_s, '/bin/sh', '-c', cmd)
     if not ok or ret ~= 0 then
         self:log_error("Start the service(%s) failed, error is %s", service_name, ret)

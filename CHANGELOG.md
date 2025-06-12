@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.17] - 2025-6-12
+- 修改fluent-bit配置文件为yaml文件
+
 ## [1.80.16] - 2025-6-10
 - 支持skynet服务共用同步仪器
 
