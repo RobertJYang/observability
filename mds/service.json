@@ -2,7 +2,7 @@
     "name": "observability",
     "type": "application",
     "deployConfig": "interface.service",
-    "version": "1.80.17",
+    "version": "1.80.18",
     "author": "Huawei",
     "license": "Mulan PSL v2",
     "description": "",
@@ -11,6 +11,12 @@
     },
     "dependencies": {
         "test": [
+            {
+                "conan": "persistence/[>=1.0.0]"
+            },
+            {
+                "conan": "lcurl/[>=1.0.0]"
+            }
         ],
         "build": [
             {
