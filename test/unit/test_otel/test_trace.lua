@@ -10,19 +10,12 @@
 local lu = require 'luaunit'
 local trace = require 'otel.trace'
 local utils = require 'mc.utils'
+local paser = require 'parser.trace'
 local dump_file = './span_test.txt'
 
 TestTrace = {}
 
-local function readfile(filename)
-    local f = io.open(filename, 'r')
-    lu.assertNotIsNil(f)
-    local data = f:read('*a')
-    f:close()
-    return data
-end
-
-function TestTrace:setupClass()
+function TestTrace:setup()
     self.tracer = trace.get_tracer("test_trace")
     self.span = self.tracer:start_span("test_span", {component = "observability", service_id = 123}, {})
     self.span:add_event("start test", {})
@@ -30,6 +23,15 @@ end
 
 function TestTrace:teardownClass()
     utils.remove_file(dump_file)
+end
+
+function TestTrace:test_get_context()
+    local spancontext = self.span:get_context()
+    lu.assertNotIsNil(spancontext.trace_id)
+    lu.assertNotIsNil(spancontext.span_id)
+    lu.assertNotIsNil(spancontext.trace_flags)
+    lu.assertNotIsNil(spancontext.trace_state)
+    lu.assertNotIsNil(spancontext.is_remote)
 end
 
 function TestTrace:test_set_attribute()
@@ -49,21 +51,21 @@ function TestTrace:test_set_attribute()
 
     span:finish()
     trace.flush()
-    local content = readfile(dump_file)
-    lu.assertStrContains(content, "name          : test_set_attribute")
-    lu.assertStrContains(content, "method: test_set_attribute")
-    lu.assertStrContains(content, "opcode: 1")
-    lu.assertStrContains(content, "is_error: 0")
-    lu.assertStrContains(content, "cost_time: 1.22")
+    local spans = paser:parse_span_file(dump_file)
+    lu.assertEquals(spans[#spans].name, "test_set_attribute")
+    lu.assertNotIsNil(spans[#spans].attributes)
+    lu.assertEquals(spans[#spans].attributes.method, "test_set_attribute")
+    lu.assertEquals(spans[#spans].attributes.opcode, '1')
+    lu.assertEquals(spans[#spans].attributes.is_error, '0')
+    lu.assertEquals(spans[#spans].attributes.cost_time, '1.22')
 end
-
 
 function TestTrace:test_add_event()
     local span = self.tracer:start_span("test_add_event", {method = "test_add_event"}, {})
     lu.assertEquals(span:is_recording(), true)
 
     span:add_event("testing add event")
-    span:add_event("testing add event1", {opcode = 1})
+    span:add_event("testing add event1", {opcode = 1, name = "testing add event1"})
 
     lu.assertErrorMsgContains("invalid parameter, add event failed", function()
         span:add_event({}, {})
@@ -77,11 +79,16 @@ function TestTrace:test_add_event()
 
     span:finish()
     trace.flush()
-    local content = readfile(dump_file)
-    lu.assertStrContains(content, "name          : test_add_event")
-    lu.assertStrContains(content, "name          : testing add event")
-    lu.assertStrContains(content, "name          : testing add event1")
-    lu.assertStrContains(content, "opcode: 1")
+    local spans = paser:parse_span_file(dump_file)
+    lu.assertEquals(spans[#spans].name, "test_add_event")
+    lu.assertNotIsNil(spans[#spans].attributes)
+    lu.assertEquals(spans[#spans].attributes.method, "test_add_event")
+    lu.assertNotIsNil(spans[#spans].events)
+    lu.assertEquals(spans[#spans].events[1].name, 'testing add event')
+    lu.assertEquals(spans[#spans].events[1].attributes, {})
+    lu.assertEquals(spans[#spans].events[2].name, 'testing add event1')
+    lu.assertNotIsNil(spans[#spans].events[2].attributes)
+    lu.assertEquals(spans[#spans].events[2].attributes.opcode, '1')
 end
 
 function TestTrace:test_add_link()
@@ -93,9 +100,22 @@ function TestTrace:test_add_link()
 
     span:finish()
     trace.flush()
-    local content = readfile(dump_file)
-    lu.assertStrContains(content, "name          : test_add_link")
-    lu.assertStrContains(content, "link: parent span")
+
+    local spans = paser:parse_span_file(dump_file)
+    lu.assertEquals(spans[#spans].name, "test_add_link")
+    lu.assertNotIsNil(spans[#spans].attributes)
+    lu.assertEquals(spans[#spans].attributes.method, "test_add_link")
+    lu.assertEquals(spans[#spans].events, {})
+    lu.assertNotIsNil(spans[#spans].links)
+    lu.assertEquals(spans[#spans].links[1].trace_id, spancontext.trace_id)
+    lu.assertEquals(spans[#spans].links[1].span_id, spancontext.span_id)
+    lu.assertEquals(spans[#spans].links[1].tracestate, spancontext.trace_state)
+    lu.assertEquals(spans[#spans].links[1].attributes, {})
+    lu.assertEquals(spans[#spans].links[2].trace_id, spancontext.trace_id)
+    lu.assertEquals(spans[#spans].links[2].span_id, spancontext.span_id)
+    lu.assertEquals(spans[#spans].links[2].tracestate, spancontext.trace_state)
+    lu.assertNotIsNil(spans[#spans].links[2].attributes)
+    lu.assertEquals(spans[#spans].links[2].attributes.link, "parent span")
 end
 
 function TestTrace:test_set_status()
@@ -116,19 +136,15 @@ function TestTrace:test_set_status()
 
     span:finish()
     trace.flush()
-    local content = readfile(dump_file)
-    lu.assertStrContains(content, "name          : test_set_status")
-    lu.assertStrContains(content, "description   : test set status ok")
-    lu.assertStrContains(content, "status        : Ok")
-end
-
-function TestTrace:test_get_context()
-    local spancontext = self.span:get_context()
-    lu.assertNotIsNil(spancontext.trace_id)
-    lu.assertNotIsNil(spancontext.span_id)
-    lu.assertNotIsNil(spancontext.trace_flags)
-    lu.assertNotIsNil(spancontext.trace_state)
-    lu.assertNotIsNil(spancontext.is_remote)
+    
+    local spans = paser:parse_span_file(dump_file)
+    lu.assertEquals(spans[#spans].name, "test_set_status")
+    lu.assertNotIsNil(spans[#spans].attributes)
+    lu.assertEquals(spans[#spans].attributes.method, "test_set_status")
+    lu.assertEquals(spans[#spans].status, "Ok")
+    lu.assertEquals(spans[#spans].description, "test set status ok")
+    lu.assertEquals(spans[#spans].events, {})
+    lu.assertEquals(spans[#spans].links, {})
 end
 
 function TestTrace:test_start_child_span()
@@ -152,11 +168,20 @@ function TestTrace:test_start_child_span()
 
     span:finish()
     trace.flush()
-    local content = readfile(dump_file)
-    lu.assertStrContains(content, "name          : test_child_span")
-    lu.assertStrContains(content, "description   : set child span status ok")
-    lu.assertStrContains(content, "trace_id      : 00000000000000000000000000000001")
-    lu.assertStrContains(content, "parent_span_id: 0000000000000001")
+
+    local spans = paser:parse_span_file(dump_file)
+    lu.assertEquals(spans[#spans].name, "test_child_span")
+    lu.assertEquals(spans[#spans].status, "Ok")
+    lu.assertEquals(spans[#spans].description, "set child span status ok")
+    lu.assertEquals(spans[#spans].parent_span_id, "0000000000000001")
+    lu.assertEquals(spans[#spans].trace_id, '00000000000000000000000000000001')
+    lu.assertEquals(spans[#spans].links, {})
+    lu.assertNotIsNil(spans[#spans].attributes)
+    lu.assertEquals(spans[#spans].attributes.method, "test_start_child_span")
+    lu.assertNotIsNil(spans[#spans].events)
+    lu.assertEquals(spans[#spans].events[1].name, 'testing child span add event')
+    lu.assertNotIsNil(spans[#spans].events[1].attributes)
+    lu.assertEquals(spans[#spans].events[1].attributes.opcode, '1')
 end
 
 function TestTrace:test_spancontext_trace_id()
@@ -232,4 +257,3 @@ function TestTrace:test_spancontext_trace_state()
         self.tracer:start_span("test_spancontext_trace_state", {}, error_trace_state_ctx)
     end)
 end
-

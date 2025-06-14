@@ -1,6 +1,7 @@
 local lu = require 'luaunit'
 local metrics = require 'otel.metrics'
 local utils = require 'mc.utils'
+local paser = require 'parser.metric'
 local dump_file = "./metrics.txt"
 
 TestMetric = {}
@@ -43,6 +44,27 @@ function TestMetric:test_metric()
     os.execute("sleep 0.2")
     observable_gauge:add_callback(function() return 30 end)
     os.execute("sleep 0.2")
+
+    local metrics = paser:parse_metric_file(dump_file)
+    for _, metric in ipairs(metrics) do
+        lu.assertEquals(metric.scope["scope name"], "test_meter")
+        lu.assertEquals(metric.scope["version"], "")
+        lu.assertEquals(metric.scope["schema url"], "")
+        for _, instrument in ipairs(metric.instruments) do
+            if instrument.name == "test_counter" then
+                lu.assertEquals(instrument.value, "1")
+            elseif instrument.name == "test_updowncounter" then
+                lu.assertEquals(instrument.value, "-1")
+                lu.assertEquals(instrument.description, "a test updowncounter")
+            elseif instrument.name == "test_observable_counter" then
+                lu.assertEquals(instrument.value, "10")
+                lu.assertEquals(instrument.description, "a test observable counter")
+            elseif instrument.name == "test_observable_updowncounter" then
+                lu.assertEquals(instrument.value, "20")
+                lu.assertEquals(instrument.description, "a test observable updowncounter")
+            end
+        end
+    end
 end
 
 function TestMetric:test_metric_error()
