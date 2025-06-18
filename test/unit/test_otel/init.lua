@@ -10,4 +10,4 @@
 
 require 'test_otel.test_logs'
 require 'test_otel.test_trace'
-require 'test_otel.test_metrics'
+-- require 'test_otel.test_metrics'

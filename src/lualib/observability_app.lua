@@ -122,13 +122,15 @@ function observability:init()
     -- 注册监听资源树属性函数
     skynet.fork_once(observability.remote_monitor, self)
 
-    -- 生成fluent-bit pid文件
-    if not vos.get_file_accessible(defs.TMP_OBSERVABILITY_PATH) then
-        utils.mkdir(defs.TMP_OBSERVABILITY_PATH, utils.S_IRUSR | utils.S_IWUSR)
+    -- 生成fluent-bit pid文件，属主为comm_user
+    if not vos.get_file_accessible(defs.TMP_OBSERVABILITY_DIR) then
+        utils.mkdir(defs.TMP_OBSERVABILITY_DIR, utils.S_IRUSR | utils.S_IWUSR)
+        utils_core.chown_s(defs.TMP_OBSERVABILITY_DIR, defs.COMM_USER_UID, defs.COMM_USER_GID)
     end
 
     if not utils_core.is_file(defs.FLUENT_BIT_PID_FILE_PATH) then
         vos.system_s('/bin/sh', '-c', 'touch ' .. defs.FLUENT_BIT_PID_FILE_PATH)
+        utils_core.chown_s(defs.FLUENT_BIT_PID_FILE_PATH, defs.COMM_USER_UID, defs.COMM_USER_GID)
     end
 
     -- 注册输入插件监听端口
