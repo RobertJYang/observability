@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.19] - 2025-6-17
+- 修改fluent-bit配置文件与pid文件属主为comm_user
+
 ## [1.80.18] - 2025-6-14
 - 支持Metrics/Traces/Logs文件解析和精准UT测试
 

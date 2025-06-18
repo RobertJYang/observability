@@ -117,6 +117,7 @@ function m:generate(need_export)
     end
 
     utils_core.chmod_s(config_path, (utils.S_IRUSR | utils.S_IRGRP))
+    utils_core.chown_s(config_path, defs.COMM_USER_UID, defs.COMM_USER_GID)
     return true
 end
 
