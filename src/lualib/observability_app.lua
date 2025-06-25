@@ -53,7 +53,7 @@ function observability:remote_monitor()
         end
 
         if values['FilePath'] ~= nil then
-            self.control:set_state_flag(true)
+            self.control:set_state_flag()
         end
     end)
 
@@ -64,7 +64,7 @@ function observability:remote_monitor()
             return
         end
 
-        self.control:set_state_flag(true)
+        self.control:set_state_flag()
     end)
 
     --监听SSL证书属性变更
@@ -75,7 +75,7 @@ function observability:remote_monitor()
         end
 
         if values['FilePath'] ~= nil then
-            self.control:set_state_flag(true)
+            self.control:set_state_flag()
         end
     end)
 end

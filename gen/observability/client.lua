@@ -24,6 +24,7 @@ local foreach_non_virtual_interface_objects = mdb_service.foreach_non_virtual_in
 local CertificateService = require 'observability.json_types.CertificateService'
 local Certificate = require 'observability.json_types.Certificate'
 local NetworkProtocol = require 'observability.json_types.NetworkProtocol'
+local Observability = require 'observability.json_types.Observability'
 
 ---@class observability_client: BasicClient
 local observability_client = class(app_base.Client)
@@ -87,6 +88,22 @@ function observability_client:OnNetworkProtocolInterfacesRemoved(cb, path_params
             '/bmc/kepler/Managers'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
         cb, 'bmc.kepler.Managers.NetworkProtocol')
+end
+
+function observability_client:GetDashboardObservabilityObject()
+    return mdb.try_get_object(self:get_bus(), '/bmc/kepler/Dashboard', 'bmc.kepler.Dashboard.Observability')
+end
+
+function observability_client:OnObservabilityInterfacesAdded(cb)
+    local path_namespace = '/bmc/kepler/Dashboard'
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), path_namespace, cb,
+        'bmc.kepler.Dashboard.Observability')
+end
+
+function observability_client:OnObservabilityInterfacesRemoved(cb)
+    local path_namespace = '/bmc/kepler/Dashboard'
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
+        cb, 'bmc.kepler.Dashboard.Observability')
 end
 
 ---@param CertificateUsageType CertificateService.CertificateUsageType
@@ -178,6 +195,37 @@ function observability_client:PCertificateServiceCertificateServiceStartGenerate
         local obj = self:GetCertificateServiceCertificateServiceObject()
 
         return CertificateService.StartGenerateCSRRsp.new(obj:StartGenerateCSR(ctx, req:unpack(true)))
+    end)
+end
+
+---@param Country string
+---@param State string
+---@param Location string
+---@param OrgName string
+---@param OrgUnit string
+---@param CommonName string
+---@param AlternativeNames string[]
+---@param KeyUsage string[]
+---@param KeyBitLength integer
+---@param Options CertificateService.CSRProperty
+---@return CertificateService.GenerateCSRRsp
+function observability_client:CertificateServiceCertificateServiceGenerateCSR(ctx, Country, State, Location, OrgName,
+    OrgUnit, CommonName, AlternativeNames, KeyUsage, KeyBitLength, Options)
+    local req = CertificateService.GenerateCSRReq.new(Country, State, Location, OrgName, OrgUnit, CommonName,
+        AlternativeNames, KeyUsage, KeyBitLength, Options):validate()
+    local obj = self:GetCertificateServiceCertificateServiceObject()
+
+    return CertificateService.GenerateCSRRsp.new(obj:GenerateCSR(ctx, req:unpack(true)))
+end
+
+function observability_client:PCertificateServiceCertificateServiceGenerateCSR(ctx, Country, State, Location, OrgName,
+    OrgUnit, CommonName, AlternativeNames, KeyUsage, KeyBitLength, Options)
+    return pcall(function()
+        local req = CertificateService.GenerateCSRReq.new(Country, State, Location, OrgName, OrgUnit, CommonName,
+            AlternativeNames, KeyUsage, KeyBitLength, Options):validate()
+        local obj = self:GetCertificateServiceCertificateServiceObject()
+
+        return CertificateService.GenerateCSRRsp.new(obj:GenerateCSR(ctx, req:unpack(true)))
     end)
 end
 

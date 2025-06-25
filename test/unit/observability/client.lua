@@ -1,0 +1,28 @@
+local class = require 'mc.class'
+local app_base = require 'mc.client_app_base'
+local observability_client = class(app_base.Client)
+local mc_utils = require 'mc.utils'
+local unit_data_dir = mc_utils.realpath('.')
+local cert_dir = unit_data_dir .. '/cert_key'
+
+function observability_client:GetCertificateObjects()
+    return {}
+end
+
+function observability_client:CertificateServiceCertificateServiceExportCertKeyByFIFO(ctx, CertificateUsageType)
+    return {FilePath = cert_dir .. '/SSL.key'}
+end
+
+function observability_client:GetDashboardObservabilityObject()
+    return {Enabled = true}
+end
+
+function observability_client:set_error(val)
+    self.err = val
+end
+
+function observability_client:ctor()
+    self.signal_slots = {}
+end
+
+return observability_client.new('observability')

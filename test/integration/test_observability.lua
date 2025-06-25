@@ -20,6 +20,7 @@ local utils = require 'mc.utils'
 local mdb = require 'mc.mdb'
 local dbus = require 'sd_bus'
 local lu = require 'luaunit'
+local gvariant = require 'mc.gvariant'
 local test_common = require 'test_common.utils'
 
 local function prepare_test_data()
@@ -53,11 +54,28 @@ local function test_observability_mdb(bus)
     lu.assertEquals(obj.ReceiverId, 0)
 end
 
+local function test_attribute_set(bus)
+    local ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Receivers/0',
+            'org.freedesktop.DBus.Properties', 'Set', 'ssv', 'bmc.kepler.ObservabilityService.Receiver',
+            'Enabled', gvariant.new_bool(true))
+    end)
+    assert(ok)
+
+    ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService',
+            'org.freedesktop.DBus.Properties', 'Set', 'ssv', 'bmc.kepler.ObservabilityService',
+            'Enabled', gvariant.new_bool(true))
+    end)
+    assert(ok)
+end
+
 local function test_observability()
     skynet.sleep(20)
     log:info('================ test start ================')
     local bus = dbus.open_user(true)
     test_observability_mdb(bus)
+    test_attribute_set(bus)
     log:info('================ test complete ================')
 end
 

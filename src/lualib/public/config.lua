@@ -48,6 +48,7 @@ local g_fixed_config = {
 
 function m:ctor(db)
     self.db = db
+    self.key_text = nil
 end
 
 function m:write_config_to_file(config_name, new_config_str, config_path)
@@ -100,8 +101,8 @@ function m:write_config_to_file(config_name, new_config_str, config_path)
 end
 
 -- 生成fluent-bit配置文件
-function m:generate(need_export)
-    local per_config = m.get_persistence_config(self, 0, need_export)
+function m:generate()
+    local per_config = m.get_persistence_config(self, 0)
     if per_config == nil then
         return false
     end
@@ -135,7 +136,7 @@ local function export_ssl_key()
     local type = certificate_service_type.CertificateUsageType.ManagerSSLCertificate
     local res
     local max_retry = 5 -- 获取失败后重新尝试五次
-    local ctx = mc_context.new('observability', '', '127.0.0.1')
+    local ctx = mc_context.get_context_or_default()
 
     local ok, err = pcall(function ()
         res = observability_client:CertificateServiceCertificateServiceExportCertKeyByFIFO(ctx, type)
@@ -167,71 +168,66 @@ local function export_ssl_key()
             return nil
         end
     end
-    return res.FilePath
+
+    if file_sec.check_realpath_before_open_s(res.FilePath) ~= 0 then
+        log:error('Check SSL key realpath failed')
+        return nil
+    end
+
+    local key_file = file_sec.open_s(res.FilePath, "r")
+    if key_file == nil then
+        log:error('Open SSL fifo file failed')
+        return nil
+    end
+
+    local key_text = key_file:read("a")
+    key_file:close()
+    utils.remove_file(res.FilePath)
+    return key_text
 end
 
-local function generate_ssl_key(obj, need_export)
-    -- 单向认证无需获取SSL私钥文件
-    if obj.TLSMode ~= "mTLS" then
-        if vos.get_file_accessible(defs.SSL_KEY_PATH) then
-            log:info("Clear ssl key")
-            utils.remove_file(defs.SSL_KEY_PATH)
-        end
-        return true
-    end
+local function generate_ssl_key_fifo(_self)
+    _self.key_text = export_ssl_key()
 
-    -- SSL私钥文件已存在且不需要重新获取时，直接返回
-    if vos.get_file_accessible(defs.SSL_KEY_PATH) and not need_export then
-        return true
-    end
-
-    local file_path = export_ssl_key()
-    if not file_path or not vos.get_file_accessible(file_path) then
-        log:error("Export ssl key failed")
+    if _self.key_text == nil or #_self.key_text == 0 then
+        log:error('SSL key is invalid')
+        _self.key_text = nil
         return false
     end
 
-    local ret = file_sec.check_realpath_before_open_s(file_path)
-    if ret ~= 0 then
-        log:error("Check ssl key realpath failed")
+    utils.remove_file(defs.SSL_KEY_FILE_PATH)
+    if file_sec.check_shell_special_character_s(defs.SSL_KEY_FILE_PATH) ~= 0 then
+        log:error('Create fifo file failed, file path is invalid')
         return false
     end
 
-    local key_file = file_sec.open_s(file_path, "r")
-    if key_file == nil then
-        log:error("Open key file failed")
+    local res = vos.system_s('/bin/sh', '-c', 'mkfifo -m 0600 ' .. defs.SSL_KEY_FILE_PATH)
+    if res ~= 0 then
+        log:error('mkfifo SSL key failed')
         return false
     end
-
-    local key_text = key_file:read("*a")
-    key_file:close()
-
-    if not vos.get_file_accessible(defs.SSL_KEY_PATH) then
-        utils.mkdir(defs.SSL_KEY_PATH, (utils.S_IRUSR | utils.S_IWUSR))
-    end
-
-    local ssl_key = file_sec.open_s(defs.SSL_KEY_FILE_PATH, "w")
-    if ssl_key == nil then
-        log:error("Open ssl key file failed")
-        return false
-    end
-
-    ssl_key:write(key_text)
-    ssl_key:close()
-    utils_core.chmod_s(defs.SSL_KEY_FILE_PATH, (utils.S_IRUSR | utils.S_IWUSR))
+    utils_core.chown_s(defs.SSL_KEY_FILE_PATH, defs.COMM_USER_UID, defs.COMM_USER_GID)
 
     return true
 end
 
-local function add_tls_config(cfg, obj, need_export)
+local function add_tls_config(_self, cfg, obj)
     -- TLS单向和双向认证配置
+    if not utils_core.is_file(defs.TLS_CA_FILE_PATH) then
+        return false
+    else
+        local flie_stat = utils_core.stat(defs.TLS_CA_FILE_PATH)
+        if flie_stat.st_size <= 0 then
+            return false
+        end
+    end
     cfg[#cfg + 1] = string.format('      tls.ca_file: %s\n', defs.TLS_CA_FILE_PATH)
 
     -- 双向认证需要加载客户端证书
     if obj.TLSMode == "mTLS" then
         -- 生成私钥文件
         local ok, ret = pcall(function ()
-            return generate_ssl_key(obj, need_export)
+            return generate_ssl_key_fifo(_self)
         end)
         if not ok or not ret then
             log:error("Generate ssl key file failed, ret:%s", ret)
@@ -253,8 +249,31 @@ local function add_tls_config(cfg, obj, need_export)
     return true
 end
 
+function m:write_data_to_fifo()
+    local obj = self.db:select(self.db.ObservabilityService):first()
+    if obj == nil then
+        log:error("Get observability config failed")
+        return false
+    end
+    if obj.TLSMode ~= 'mTLS' then
+        return true
+    end
+
+    local fifo_file = file_sec.open_s(defs.SSL_KEY_FILE_PATH, 'w')
+    if fifo_file == nil then
+        log:error('Open SSL key file failed')
+        return false
+    end
+    if self.key_text then
+        fifo_file:write(self.key_text)
+    end
+    fifo_file:close()
+
+    return true
+end
+
 -- 获取持久化数据生成配置
-function m:get_persistence_config(receiver_id, need_export)
+function m:get_persistence_config(receiver_id)
     local observability_obj = self.db:select(self.db.ObservabilityService):first()
     local receiver_obj = self.db:select(self.db.Receivers):where(self.db.Receivers.ReceiverId:eq(receiver_id)):first()
     if observability_obj == nil or receiver_obj == nil then
@@ -266,7 +285,7 @@ function m:get_persistence_config(receiver_id, need_export)
     config[#config + 1] = string.format('      host: %s\n', receiver_obj.Address)
     config[#config + 1] = string.format('      port: %s\n', receiver_obj.Port)
 
-    local ok = add_tls_config(config, observability_obj, need_export)
+    local ok = add_tls_config(self, config, observability_obj)
     if not ok then
         log:error("Add tls config failed")
         return nil
