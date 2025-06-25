@@ -9,6 +9,7 @@
 -- See the Mulan PSL v2 for more details.
 
 local skynet = require 'skynet'
+local observability_client = require 'observability.client'
 local singleton = require 'mc.singleton'
 local class = require 'mc.class'
 local log = require 'mc.logging'
@@ -26,8 +27,6 @@ local FLUENT_BIT_STATE_RESTART = 2
 
 -- 控制是否需要更新fluent-bit运行状态
 local g_update_state_flag = true
--- 判断是否需要更新ssl私钥文件
-local g_need_update_ssl_key = false
 
 local m = class()
 
@@ -71,9 +70,8 @@ function m:monitor()
     end
 end
 
-function m:set_state_flag(state)
+function m:set_state_flag()
     g_update_state_flag = true
-    g_need_update_ssl_key = state
 end
 
 local function is_service_name_valid(service_name)
@@ -151,6 +149,12 @@ function m:start_fluent_bit_service(service_name)
         return false
     end
 
+    ok = self.config:write_data_to_fifo()
+    if not ok then
+        self:log_error("Write SSL key to fifo failed")
+        return false
+    end
+
     log:info("Start fluent-bit service successfully")
     return true
 end
@@ -179,17 +183,13 @@ function m:fluent_bit_service_start()
         return true
     end
 
-    -- 重新生成配置文件
-    local need_export = g_need_update_ssl_key
-    g_need_update_ssl_key = false
-
-    local ok = self.config:generate(need_export)
+    local ok = self.config:generate()
     if not ok then
         self:log_error("Generate fluent-bit config failed")
         return false
     end
 
-    local ret = m:start_fluent_bit_service(FLUENT_BIT_SERVICE_NAME)
+    local ret = self:start_fluent_bit_service(FLUENT_BIT_SERVICE_NAME)
     if not ret then
         self:log_error("Start fluent-bit failed")
         return false
@@ -204,7 +204,7 @@ function m:fluent_bit_service_stop()
         return true
     end
 
-    local ret = m:stop_fluent_bit_service(FLUENT_BIT_SERVICE_NAME)
+    local ret = self:stop_fluent_bit_service(FLUENT_BIT_SERVICE_NAME)
     if not ret then
         self:log_error("Stop fluent-bit failed")
         return false
@@ -230,6 +230,20 @@ function m:fluent_bit_service_restart()
     return true
 end
 
+local function set_trace_report_status(state)
+    local obj = observability_client:GetDashboardObservabilityObject()
+    if not obj then
+        log:error("Get Dashboard obj failed")
+        return
+    end
+
+    if state == FLUENT_BIT_STATE_STOP then
+        obj.Enabled = false
+    elseif state == FLUENT_BIT_STATE_START then
+        obj.Enabled = true
+    end
+end
+
 function m:update_fluent_bit_state()
     local observability_obj = self.db:select(self.db.ObservabilityService):first()
     local receiver_obj = self.db:select(self.db.Receivers):where(self.db.Receivers.ReceiverId:eq(0)):first()
@@ -240,16 +254,19 @@ function m:update_fluent_bit_state()
 
     if not observability_obj.Enabled or not receiver_obj.Enabled then
         self.state = FLUENT_BIT_STATE_STOP
+        set_trace_report_status(FLUENT_BIT_STATE_STOP)
         return
     end
 
     if self.state == FLUENT_BIT_STATE_STOP then
         self.state = FLUENT_BIT_STATE_START
+        set_trace_report_status(FLUENT_BIT_STATE_START)
         return
     end
 
     if self.state == FLUENT_BIT_STATE_START then
         self.state = FLUENT_BIT_STATE_RESTART
+        set_trace_report_status(FLUENT_BIT_STATE_START)
         return
     end
 end

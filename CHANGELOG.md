@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.20] - 2025-6-21
+- 修改双向认证密钥文件明文落盘问题
+- 修改可观测功能使能同步修改trace生成使能状态
+
 ## [1.80.19] - 2025-6-17
 - 修改fluent-bit配置文件与pid文件属主为comm_user
 

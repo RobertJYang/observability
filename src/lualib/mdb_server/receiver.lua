@@ -152,7 +152,7 @@ function module:register_receiver_service(db, bus)
             return true
         end)
         receiver_service_obj.property_changed:on(function(name, value, sender)
-            self.control:set_state_flag(false)
+            self.control:set_state_flag()
             return receiver_config_changed_handle(receiver_service_obj, db, name, value, sender)
         end
         )

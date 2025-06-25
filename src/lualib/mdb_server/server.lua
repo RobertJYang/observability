@@ -80,7 +80,7 @@ function module:register_observability_service(db, bus)
     observability_service_obj.Enabled = obj.Enabled
     observability_service_obj.TLSMode = obj.TLSMode
     observability_service_obj.property_changed:on(function(name, value, sender)
-        self.control:set_state_flag(true)
+        self.control:set_state_flag()
         return observability_config_changed_handle(observability_service_obj, db, name, value, sender)
     end
     )

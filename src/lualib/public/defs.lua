@@ -19,7 +19,7 @@ defs.HTTPS_CERTIFICATES_PATH = '/bmc/kepler/Managers/1/NetworkProtocol/HTTPS/Cer
 defs.CERTIFICATE_INTERFACE = 'bmc.kepler.CertificateService.Certificate'
 
 defs.SSL_KEY_PATH = '/data/trust/observability/'
-defs.SSL_KEY_NAME = 'client.pem'
+defs.SSL_KEY_NAME = 'client.key'
 defs.SSL_KEY_FILE_PATH = defs.SSL_KEY_PATH .. defs.SSL_KEY_NAME
 
 defs.TMP_OBSERVABILITY_PATH = '/dev/shm/observability/'

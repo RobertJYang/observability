@@ -1,0 +1,75 @@
+local open_db = require 'observability.db'
+local utils = require 'mc.utils'
+local datas = require 'observability.datas'
+local db_path = './test_observability_mock.test.db'
+local m_config = require 'public.config'
+local m_control = require 'public.control'
+local defs = require 'public.defs'
+local unit_data_dir = utils.realpath('.')
+local cert_dir = unit_data_dir .. '/cert_key'
+local cert_file = cert_dir .. '/SSL.key'
+local vos = require 'utils.vos'
+local file_sec = require 'utils.file'
+
+TestMock = {}
+
+function TestMock:setupClass()
+    self.db = open_db(db_path, datas)
+    self.config = m_config.new(self.db)
+    self.control = m_control.new(self.db)
+    os.execute('mkdir -p ' .. cert_dir)
+    os.execute('touch ' .. defs.TLS_CA_FILE_PATH)
+    os.execute('echo test > ' .. defs.TLS_CA_FILE_PATH)
+    os.execute('touch ' .. cert_file)
+    os.execute('echo test > ' .. cert_file)
+    os.execute('mkdir -p ' .. defs.SSL_KEY_PATH)
+    os.execute('touch ' .. defs.SSL_KEY_FILE_PATH)
+end
+
+function TestMock:teardownClass()
+    os.execute('rm -f ' .. db_path)
+    utils.remove_file(defs.TLS_CA_FILE_PATH)
+    utils.remove_file(cert_file)
+    utils.remove_file(defs.SSL_KEY_FILE_PATH)
+end
+
+function TestMock:test_start_fluent_bit_mock()
+    self.db:update(self.db.ObservabilityService):value({TLSMode = "mTLS"}):exec()
+    self.control:fluent_bit_service_start()
+    vos.system_s = function(...)
+        return 0
+    end
+    file_sec.open_s = function(...)
+        return nil
+    end
+    self.control:start_fluent_bit_service("fluent-bit")
+
+    self.control.config.generate = function(...)
+        return true
+    end
+    self.control:fluent_bit_service_start()
+end
+
+function TestMock:test_write_fifo_mock()
+    self.db:update(self.db.ObservabilityService):value({TLSMode = "mTLS"}):exec()
+    file_sec.check_realpath_before_open_s = function(...)
+        return -1
+    end
+    self.config.key_text = ' '
+    self.config:get_persistence_config(0)
+
+    file_sec.open_s = function(...)
+        return nil
+    end
+    self.config:get_persistence_config(0)
+
+    self.db.select = function(...)
+        return {first = function(...)
+            return nil
+        end}
+    end
+    local ok = pcall(function ()
+        self.config:write_data_to_fifo()
+    end)
+    assert(ok)
+end

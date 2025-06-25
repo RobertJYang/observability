@@ -26,5 +26,7 @@ logging:setPrint(nil)
 logging:setLevel(logging.INFO)
 
 require 'test_otel'
+require 'test_control'
+require 'test_mock'
 
 os.exit(lu.LuaUnit.run())
