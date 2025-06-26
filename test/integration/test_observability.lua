@@ -22,11 +22,16 @@ local dbus = require 'sd_bus'
 local lu = require 'luaunit'
 local gvariant = require 'mc.gvariant'
 local test_common = require 'test_common.utils'
+local vos = require 'utils.vos'
+local defs = require 'public.defs'
 
 local function prepare_test_data()
     local test_data_dir = skynet.getenv('TEST_DATA_DIR')
     os.execute('mkdir -p ' .. test_data_dir)
     os.execute('mkdir -p ' .. '/tmp/test_dump')
+    if vos.get_file_accessible(defs.SSL_KEY_PATH) then
+        os.execute('rm -rf ' .. defs.SSL_KEY_PATH)
+    end
 end
 
 local function clear_test_data(exit_test)

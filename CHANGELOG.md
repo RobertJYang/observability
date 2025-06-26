@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.21] - 2025-6-26
+- 修改/data/trust/observability未创建导致双向认证开启失败问题
+
 ## [1.80.20] - 2025-6-21
 - 修改双向认证密钥文件明文落盘问题
 - 修改可观测功能使能同步修改trace生成使能状态
