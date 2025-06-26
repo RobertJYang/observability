@@ -2,7 +2,7 @@
     "name": "observability",
     "type": "application",
     "deployConfig": "om_priv.service",
-    "version": "1.80.20",
+    "version": "1.80.21",
     "author": "Huawei",
     "license": "Mulan PSL v2",
     "description": "",

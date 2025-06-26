@@ -18,9 +18,9 @@ defs.TLS_CA_FILE_PATH = '/dev/shm/ca-bundle.crt'
 defs.HTTPS_CERTIFICATES_PATH = '/bmc/kepler/Managers/1/NetworkProtocol/HTTPS/Certificates/1'
 defs.CERTIFICATE_INTERFACE = 'bmc.kepler.CertificateService.Certificate'
 
-defs.SSL_KEY_PATH = '/data/trust/observability/'
+defs.SSL_KEY_PATH = '/data/trust/observability'
 defs.SSL_KEY_NAME = 'client.key'
-defs.SSL_KEY_FILE_PATH = defs.SSL_KEY_PATH .. defs.SSL_KEY_NAME
+defs.SSL_KEY_FILE_PATH = defs.SSL_KEY_PATH .. '/' .. defs.SSL_KEY_NAME
 
 defs.TMP_OBSERVABILITY_PATH = '/dev/shm/observability/'
 defs.TMP_OBSERVABILITY_DIR = '/dev/shm/observability'

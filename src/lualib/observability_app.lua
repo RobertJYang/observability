@@ -128,6 +128,11 @@ function observability:init()
         utils_core.chown_s(defs.TMP_OBSERVABILITY_DIR, defs.COMM_USER_UID, defs.COMM_USER_GID)
     end
 
+    if not vos.get_file_accessible(defs.SSL_KEY_PATH) then
+        utils.mkdir(defs.SSL_KEY_PATH, utils.S_IRUSR | utils.S_IWUSR)
+        utils_core.chown_s(defs.SSL_KEY_PATH, defs.COMM_USER_UID, defs.COMM_USER_GID)
+    end
+
     if not utils_core.is_file(defs.FLUENT_BIT_PID_FILE_PATH) then
         vos.system_s('/bin/sh', '-c', 'touch ' .. defs.FLUENT_BIT_PID_FILE_PATH)
         utils_core.chown_s(defs.FLUENT_BIT_PID_FILE_PATH, defs.COMM_USER_UID, defs.COMM_USER_GID)
