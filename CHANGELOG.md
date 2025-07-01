@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.22] - 2025-7-1
+- 去除44318端口注册流程
+
 ## [1.80.21] - 2025-6-26
 - 修改/data/trust/observability未创建导致双向认证开启失败问题
 
