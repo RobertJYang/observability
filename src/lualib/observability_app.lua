@@ -80,24 +80,6 @@ function observability:remote_monitor()
     end)
 end
 
-function observability:register_port()
-    local ok, rsp
-    while true do
-        ok, rsp = client:PNetworkProtocolNetworkProtocolRegister(context.new(), {ManagerId = 1},
-        {"observability", 'tcp', {tonumber(defs.FLUENT_BIT_LISTEN_PORT)}, '', ''})
-        if ok then
-            log:notice("observability port register successfully")
-            break
-        end
-        skynet.sleep(50)
-    end
-
-    if type(rsp) ~= 'table' then
-        log:error("register observability port failed: %s", rsp)
-        return
-    end
-end
-
 function observability:init()
     log:notice('observability init start')
     self.super.init(self)
@@ -137,9 +119,6 @@ function observability:init()
         vos.system_s('/bin/sh', '-c', 'touch ' .. defs.FLUENT_BIT_PID_FILE_PATH)
         utils_core.chown_s(defs.FLUENT_BIT_PID_FILE_PATH, defs.COMM_USER_UID, defs.COMM_USER_GID)
     end
-
-    -- 注册输入插件监听端口
-    skynet.fork_once(observability.register_port, self)
 
     log:notice('observability init success')
 end

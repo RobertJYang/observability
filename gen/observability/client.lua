@@ -23,7 +23,6 @@ local foreach_non_virtual_interface_objects = mdb_service.foreach_non_virtual_in
 
 local CertificateService = require 'observability.json_types.CertificateService'
 local Certificate = require 'observability.json_types.Certificate'
-local NetworkProtocol = require 'observability.json_types.NetworkProtocol'
 local Observability = require 'observability.json_types.Observability'
 
 ---@class observability_client: BasicClient
@@ -66,28 +65,6 @@ end
 function observability_client:OnCertificateInterfacesRemoved(cb)
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), '/bmc', cb,
         'bmc.kepler.CertificateService.Certificate')
-end
-
-function observability_client:GetNetworkProtocolNetworkProtocolObject(path_params)
-    return mdb.try_get_object(self:get_bus(),
-        path_params and ('/bmc/kepler/Managers/' .. path_params['ManagerId'] .. '/NetworkProtocol') or
-            '/bmc/kepler/Managers/${ManagerId}/NetworkProtocol', 'bmc.kepler.Managers.NetworkProtocol')
-end
-
-function observability_client:OnNetworkProtocolInterfacesAdded(cb, path_params)
-    local path_namespace =
-        path_params and ('/bmc/kepler/Managers/' .. path_params['ManagerId'] .. '/NetworkProtocol') or
-            '/bmc/kepler/Managers'
-    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), path_namespace, cb,
-        'bmc.kepler.Managers.NetworkProtocol')
-end
-
-function observability_client:OnNetworkProtocolInterfacesRemoved(cb, path_params)
-    local path_namespace =
-        path_params and ('/bmc/kepler/Managers/' .. path_params['ManagerId'] .. '/NetworkProtocol') or
-            '/bmc/kepler/Managers'
-    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
-        cb, 'bmc.kepler.Managers.NetworkProtocol')
 end
 
 function observability_client:GetDashboardObservabilityObject()
@@ -393,24 +370,6 @@ function observability_client:PCertificateServiceCertificateServiceSetCSRPropert
         local obj = self:GetCertificateServiceCertificateServiceObject()
 
         return CertificateService.SetCSRPropertyRsp.new(obj:SetCSRProperty(ctx, req:unpack(true)))
-    end)
-end
-
----@param Protocol NetworkProtocol.ProtocolStruct
----@return NetworkProtocol.RegisterRsp
-function observability_client:NetworkProtocolNetworkProtocolRegister(ctx, path_params, Protocol)
-    local req = NetworkProtocol.RegisterReq.new(Protocol):validate()
-    local obj = self:GetNetworkProtocolNetworkProtocolObject(path_params)
-
-    return NetworkProtocol.RegisterRsp.new(obj:Register(ctx, req:unpack(true)))
-end
-
-function observability_client:PNetworkProtocolNetworkProtocolRegister(ctx, path_params, Protocol)
-    return pcall(function()
-        local req = NetworkProtocol.RegisterReq.new(Protocol):validate()
-        local obj = self:GetNetworkProtocolNetworkProtocolObject(path_params)
-
-        return NetworkProtocol.RegisterRsp.new(obj:Register(ctx, req:unpack(true)))
     end)
 end
 
