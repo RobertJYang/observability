@@ -40,7 +40,7 @@ local scope_keys = {"scope name", "schema url", "version"}
 local instrument_keys = {
     "instrument name", "start time", "end time", "description", "unit", "type",
     "value", "attributes", "resources", "service.name", "telemetry.sdk.version",
-    "telemetry.sdk.name", "telemetry.sdk.language"
+    "telemetry.sdk.name", "telemetry.sdk.language", "sum"
 }
 
 ---

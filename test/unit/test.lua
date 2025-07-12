@@ -29,4 +29,6 @@ require 'test_otel'
 require 'test_control'
 require 'test_mock'
 
-os.exit(lu.LuaUnit.run())
+local code = lu.LuaUnit.run()
+os.remove('span_test.txt')
+os.exit(code)

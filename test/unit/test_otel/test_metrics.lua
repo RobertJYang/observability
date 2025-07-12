@@ -15,11 +15,13 @@ local function read_file(filename)
 end
 
 function TestMetric:setupClass()
+    metrics.deinit_meter_provider()
     metrics.init_meter_provider(100, 50)
     self.meter = metrics.get_meter("test_meter")
 end
 
 function TestMetric:teardownClass()
+    metrics.deinit_meter_provider()
     utils.remove_file(dump_file)
 end
 
@@ -29,6 +31,9 @@ function TestMetric:test_metric()
 
     local updowncounter = self.meter:create_updowncounter("test_updowncounter", "a test updowncounter")
     updowncounter:add(-1)
+
+    local histogram = self.meter:create_histogram("test_histogram", "a test histogram")
+    histogram:record(2, {containter = 'histogram'})
 
     local observable_counter =
         self.meter:create_observable_counter("test_observable_counter", "a test observable counter")
@@ -51,17 +56,23 @@ function TestMetric:test_metric()
         lu.assertEquals(metric.scope["version"], "")
         lu.assertEquals(metric.scope["schema url"], "")
         for _, instrument in ipairs(metric.instruments) do
-            if instrument.name == "test_counter" then
+            if instrument['instrument name'] == "test_counter" then
                 lu.assertEquals(instrument.value, "1")
-            elseif instrument.name == "test_updowncounter" then
+            elseif instrument['instrument name'] == "test_updowncounter" then
                 lu.assertEquals(instrument.value, "-1")
                 lu.assertEquals(instrument.description, "a test updowncounter")
-            elseif instrument.name == "test_observable_counter" then
+            elseif instrument['instrument name'] == "test_histogram" then
+                lu.assertEquals(instrument.sum, "2")
+                lu.assertEquals(instrument.description, "a test histogram")
+            elseif instrument['instrument name'] == "test_observable_counter" then
                 lu.assertEquals(instrument.value, "10")
                 lu.assertEquals(instrument.description, "a test observable counter")
-            elseif instrument.name == "test_observable_updowncounter" then
+            elseif instrument['instrument name'] == "test_observable_updowncounter" then
                 lu.assertEquals(instrument.value, "20")
                 lu.assertEquals(instrument.description, "a test observable updowncounter")
+            elseif instrument['instrument name'] == "test_observable_gauge" then
+                lu.assertEquals(instrument.value, "30")
+                lu.assertEquals(instrument.description, "a test observable gauge")
             end
         end
     end
@@ -83,32 +94,4 @@ function TestMetric:test_metric_error()
     lu.assertErrorMsgContains("value must be non-negative", function()
         counter:add(-1)
     end)
-end
-
-function TestMetric:test_metric_finish()
-    local content = read_file(dump_file)
-    if not content then
-        print("failed to read file: " .. dump_file)
-        return
-    end
-    lu.assertStrContains(content, "scope name	: test_meter")
-
-    lu.assertStrContains(content, "instrument name	: test_counter")
-    lu.assertStrContains(content, "value		: 1")
-    
-    lu.assertStrContains(content, "instrument name	: test_updowncounter")
-    lu.assertStrContains(content, "description	: a test updowncounter")
-    lu.assertStrContains(content, "value		: -1")
-
-    lu.assertStrContains(content, "instrument name	: test_observable_counter")
-    lu.assertStrContains(content, "description	: a test observable counter")
-    lu.assertStrContains(content, "value		: 10")
-
-    lu.assertStrContains(content, "instrument name	: test_observable_updowncounter")
-    lu.assertStrContains(content, "description	: a test observable updowncounter")
-    lu.assertStrContains(content, "value		: 20")
-
-    lu.assertStrContains(content, "instrument name	: test_observable_gauge")
-    lu.assertStrContains(content, "description	: a test observable gauge")
-    lu.assertStrContains(content, "value     : 30")
 end

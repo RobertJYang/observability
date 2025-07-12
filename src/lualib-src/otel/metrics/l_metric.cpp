@@ -10,6 +10,7 @@
  */
 #include <lua.hpp>
 #include <mutex>
+#include <atomic>
 #include <map>
 #include "opentelemetry/metrics/meter.h"
 #include "opentelemetry/metrics/provider.h"
@@ -41,8 +42,8 @@ class LuaOtelMeterProvider {
 public:
     void InitMeterProvider(int export_interval = 2000, int export_timeout = 1000)
     {
-        std::lock_guard<std::mutex> guard(m_mutex);
-        if (is_init) {
+        std::lock_guard<std::recursive_mutex> guard(m_mutex);
+        if (m_export_interval == export_interval && m_export_timeout == export_timeout) {
             return;
         }
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
@@ -57,9 +58,7 @@ public:
         auto u_provider = metrics_sdk::MeterProviderFactory::Create();
         auto p = static_cast<metrics_sdk::MeterProvider *>(u_provider.get());
         p->AddMetricReader(std::move(reader));
-        m_provider = std::shared_ptr<metrics_api::MeterProvider>(std::move(u_provider));
-        metrics_api::Provider::SetMeterProvider(m_provider);
-
+        metrics_api::Provider::SetMeterProvider(std::shared_ptr<metrics_api::MeterProvider>(std::move(u_provider)));
 #else
         Utils::initialize_telemetry();
         opentelemetry::exporter::otlp::OtlpGrpcMetricExporterOptions opts;
@@ -74,26 +73,35 @@ public:
         auto u_provider = metrics_sdk::MeterProviderFactory::Create();
         auto p = static_cast<metrics_sdk::MeterProvider *>(u_provider.get());
         p->AddMetricReader(std::move(reader));
-        m_provider = std::shared_ptr<metrics_api::MeterProvider>(std::move(u_provider));
-        metrics_api::Provider::SetMeterProvider(m_provider);
+        metrics_api::Provider::SetMeterProvider(std::shared_ptr<metrics_api::MeterProvider>(std::move(u_provider)));
 #endif
-        is_init = true;
+        m_export_interval = export_interval;
+        m_export_timeout = export_timeout;
+        m_is_init = true;
     }
 
     nostd::shared_ptr<metrics_api::Meter> GetMeter(
         nostd::string_view name, nostd::string_view version, nostd::string_view schema_url)
     {
-        if (!is_init) {
-            InitMeterProvider();
+        if (!m_is_init) {
+            std::lock_guard<std::recursive_mutex> guard(m_mutex);
+            if (!m_is_init) {
+                InitMeterProvider();
+            }
         }
-        return m_provider->GetMeter(name, version, schema_url);
+        return metrics_api::Provider::GetMeterProvider()->GetMeter(name, version, schema_url);
     }
 
     void ForceFlush(std::chrono::microseconds timeout)
     {
-        static_cast<metrics_sdk::MeterProvider *>(m_provider.get())->ForceFlush(timeout);
+        if (!m_is_init) {
+            return;
+        }
+        static_cast<metrics_sdk::MeterProvider *>(metrics_api::Provider::GetMeterProvider().get())->ForceFlush(timeout);
     }
 
+    void DeInitMeterProvider();
+    
     ~LuaOtelMeterProvider()
     {
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
@@ -102,9 +110,10 @@ public:
     }
 
 private:
-    std::shared_ptr<metrics_api::MeterProvider> m_provider;
-    bool is_init = false;
-    std::mutex m_mutex;
+    int m_export_interval = 0;
+    int m_export_timeout = 0;
+    bool m_is_init = false;
+    std::recursive_mutex m_mutex;
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
     std::ofstream file;
 #endif
@@ -143,6 +152,24 @@ public:
 private:
     nostd::unique_ptr<metrics_api::UpDownCounter<double>> m_updowncounter;
     std::mutex m_mutex;
+};
+
+class SharedHistogram{
+    public:
+        SharedHistogram(nostd::unique_ptr<metrics_api::Histogram<double>> histogram)
+            : m_histogram(std::move(histogram))
+        {
+        }
+    
+        void Record(double value, AttributeMap &attributes)
+        {
+            std::lock_guard<std::mutex> guard(m_mutex);
+            m_histogram->Record(value, attributes);
+        }
+    
+    private:
+        nostd::unique_ptr<metrics_api::Histogram<double>> m_histogram;
+        std::mutex m_mutex;
 };
 
 static LuaOtelMeterProvider meterProvider;
@@ -189,22 +216,67 @@ public:
         return n;
     }
 
+    nostd::shared_ptr<SharedHistogram> CreateDoubleHistogram(
+        nostd::string_view name, nostd::string_view description, nostd::string_view unit)
+    {
+        std::lock_guard<std::mutex> guard(histogram_mutex);
+        auto iter = histogram_map.find(name.data());
+        if (iter != histogram_map.end()) {
+            return iter->second;
+        }
+        nostd::unique_ptr<metrics_api::Histogram<double>> m = m_meter->CreateDoubleHistogram(name, description, unit);
+        nostd::shared_ptr<SharedHistogram> n = nostd::shared_ptr<SharedHistogram>(new SharedHistogram(std::move(m)));
+        histogram_map.insert(std::pair<std::string, nostd::shared_ptr<SharedHistogram>>(name.data(), n));
+        return n;
+    }
+
     nostd::shared_ptr<metrics_api::ObservableInstrument> CreateDoubleObservableCounter(
         nostd::string_view name, nostd::string_view description, nostd::string_view unit)
     {
-        return m_meter->CreateDoubleObservableCounter(name, description, unit);
+        std::lock_guard<std::mutex> guard(async_counter_mutex);
+        auto iter = async_counter_map.find(name.data());
+        if (iter != async_counter_map.end()) {
+            return iter->second;
+        }
+        nostd::shared_ptr<metrics_api::ObservableInstrument> n = m_meter->CreateDoubleObservableCounter(name, description, unit);
+        async_counter_map.insert(std::pair<std::string, nostd::shared_ptr<metrics_api::ObservableInstrument>>(name.data(), n));
+        return n;
     }
 
     nostd::shared_ptr<metrics_api::ObservableInstrument> CreateDoubleObservableUpDownCounter(
         nostd::string_view name, nostd::string_view description, nostd::string_view unit)
     {
-        return m_meter->CreateDoubleObservableUpDownCounter(name, description, unit);
+        std::lock_guard<std::mutex> guard(async_updowncounter_mutex);
+        auto iter = async_updowncounter_map.find(name.data());
+        if (iter != async_updowncounter_map.end()) {
+            return iter->second;
+        }
+        nostd::shared_ptr<metrics_api::ObservableInstrument> n = m_meter->CreateDoubleObservableUpDownCounter(name, description, unit);
+        async_updowncounter_map.insert(std::pair<std::string, nostd::shared_ptr<metrics_api::ObservableInstrument>>(name.data(), n));
+        return n;
     }
 
     nostd::shared_ptr<metrics_api::ObservableInstrument> CreateDoubleObservableGauge(
         nostd::string_view name, nostd::string_view description, nostd::string_view unit)
     {
-        return m_meter->CreateDoubleObservableGauge(name, description, unit);
+        std::lock_guard<std::mutex> guard(async_gauge_mutex);
+        auto iter = async_gauge_map.find(name.data());
+        if (iter != async_gauge_map.end()) {
+            return iter->second;
+        }
+        nostd::shared_ptr<metrics_api::ObservableInstrument> n = m_meter->CreateDoubleObservableGauge(name, description, unit);
+        async_gauge_map.insert(std::pair<std::string, nostd::shared_ptr<metrics_api::ObservableInstrument>>(name.data(), n));
+        return n;
+    }
+
+    static void CleanupMetric()
+    {
+        counter_map.clear();
+        updowncounter_map.clear();
+        histogram_map.clear();
+        async_counter_map.clear();
+        async_updowncounter_map.clear();
+        async_gauge_map.clear();
     }
 
 private:
@@ -212,6 +284,16 @@ private:
     static std::mutex counter_mutex;
     static std::map<std::string, nostd::shared_ptr<SharedUpDownCounter>> updowncounter_map;
     static std::mutex updowncounter_mutex;
+    static std::map<std::string, nostd::shared_ptr<SharedHistogram>> histogram_map;
+    static std::mutex histogram_mutex;
+
+    static std::map<std::string, nostd::shared_ptr<metrics_api::ObservableInstrument>> async_counter_map;
+    static std::mutex async_counter_mutex;
+    static std::map<std::string, nostd::shared_ptr<metrics_api::ObservableInstrument>> async_updowncounter_map;
+    static std::mutex async_updowncounter_mutex;
+    static std::map<std::string, nostd::shared_ptr<metrics_api::ObservableInstrument>> async_gauge_map;
+    static std::mutex async_gauge_mutex;
+
     nostd::shared_ptr<metrics_api::Meter> m_meter;
 };
 
@@ -219,6 +301,32 @@ std::mutex LuaOtelMeter::counter_mutex;
 std::map<std::string, nostd::shared_ptr<SharedCounter>> LuaOtelMeter::counter_map;
 std::mutex LuaOtelMeter::updowncounter_mutex;
 std::map<std::string, nostd::shared_ptr<SharedUpDownCounter>> LuaOtelMeter::updowncounter_map;
+std::mutex LuaOtelMeter::histogram_mutex;
+std::map<std::string, nostd::shared_ptr<SharedHistogram>> LuaOtelMeter::histogram_map;
+std::mutex LuaOtelMeter::async_counter_mutex;
+std::map<std::string, nostd::shared_ptr<metrics_api::ObservableInstrument>> LuaOtelMeter::async_counter_map;
+std::mutex LuaOtelMeter::async_updowncounter_mutex;
+std::map<std::string, nostd::shared_ptr<metrics_api::ObservableInstrument>> LuaOtelMeter::async_updowncounter_map;
+std::mutex LuaOtelMeter::async_gauge_mutex;
+std::map<std::string, nostd::shared_ptr<metrics_api::ObservableInstrument>> LuaOtelMeter::async_gauge_map;
+
+
+void LuaOtelMeterProvider::DeInitMeterProvider()
+{
+    if (!m_is_init) {
+        return;
+    }
+    std::lock_guard<std::recursive_mutex> guard(m_mutex);
+    if (!m_is_init) {
+        return;
+    }
+    m_export_interval = 0;
+    m_export_timeout = 0;
+    LuaOtelMeter::CleanupMetric();
+    std::shared_ptr<metrics_api::MeterProvider> none;
+    metrics_api::Provider::SetMeterProvider(none);
+    m_is_init = false;
+}
 
 struct LuaCounter {
     nostd::shared_ptr<SharedCounter> counter;
@@ -226,6 +334,10 @@ struct LuaCounter {
 
 struct LuaUpDownCounter {
     nostd::shared_ptr<SharedUpDownCounter> updowncounter;
+};
+
+struct LuaHistogram {
+    nostd::shared_ptr<SharedHistogram> histogram;
 };
 
 struct LuaObservableCounter {
@@ -266,6 +378,12 @@ static int l_init_meter_provider(lua_State *L)
     int interval = luaL_checkinteger(L, 1);
     int timeout = luaL_checkinteger(L, 2);
     meterProvider.InitMeterProvider(interval, timeout);
+    return 0;
+}
+
+static int l_deinit_meter_provider(lua_State *L)
+{
+    meterProvider.DeInitMeterProvider();
     return 0;
 }
 
@@ -337,6 +455,24 @@ static int l_create_updowncounter(lua_State *L)
     LuaUpDownCounter *lua_updowncounter = new (ud) LuaUpDownCounter();
     lua_updowncounter->updowncounter = lua_meter->CreateDoubleUpDownCounter(name, description, unit);
     luaL_getmetatable(L, "UpDownCounter");
+    lua_setmetatable(L, -2);
+
+    return 1;
+}
+
+static int l_create_histogram(lua_State *L)
+{
+    LuaOtelMeter *lua_meter = (LuaOtelMeter *)luaL_checkudata(L, 1, "Meter");
+    const char *name = luaL_checkstring(L, 2);
+    validate_name(L, name);
+    const char *description = luaL_optstring(L, 3, "");
+    const char *unit = luaL_optstring(L, 4, "");
+    validate_unit(L, unit);
+
+    void *ud = lua_newuserdata(L, sizeof(LuaHistogram));
+    LuaHistogram *lua_histogram = new (ud) LuaHistogram();
+    lua_histogram->histogram = lua_meter->CreateDoubleHistogram(name, description, unit);
+    luaL_getmetatable(L, "Histogram");
     lua_setmetatable(L, -2);
 
     return 1;
@@ -430,6 +566,22 @@ static int l_updowncounter_add(lua_State *L)
     return l_add_impl<LuaUpDownCounter>(L, "UpDownCounter", false);
 }
 
+static int l_histogram_record(lua_State *L)
+{
+    LuaHistogram *obj = (LuaHistogram *)luaL_checkudata(L, 1, "Histogram");
+
+    double value = luaL_checknumber(L, 2);
+    if (value < 0) {
+        luaL_error(L, "value must be non-negative");
+    }
+    AttributeMap attributes;
+    if (lua_istable(L, 3)) {
+        Utils::get_attributes(L, attributes, 3);
+    }
+    obj->histogram->Record(value, attributes);
+    return 0;
+}
+
 static int l_add_observable_callback(lua_State *L, void *observable_instrument)
 {
     luaL_checktype(L, 2, LUA_TFUNCTION);
@@ -511,6 +663,13 @@ static int l_updowncounter_gc(lua_State *L)
     return 0;
 }
 
+static int l_histogram_gc(lua_State *L)
+{
+    LuaHistogram *lua_histogram = (LuaHistogram *)luaL_checkudata(L, 1, "Histogram");
+    lua_histogram->~LuaHistogram();
+    return 0;
+}
+
 static int l_observable_counter_gc(lua_State *L)
 {
     LuaObservableCounter *lua_observable_counter = (LuaObservableCounter *)luaL_checkudata(L, 1, "ObservableCounter");
@@ -549,6 +708,7 @@ static const luaL_Reg lmetry[] =
 {
     {"get_meter", l_get_meter},
     {"init_meter_provider", l_init_meter_provider},
+    {"deinit_meter_provider", l_deinit_meter_provider},
     {NULL, NULL}
 };
 
@@ -559,6 +719,7 @@ static const luaL_Reg lmeter[] =
     {"create_observable_counter", l_create_observable_counter},
     {"create_observable_updowncounter", l_create_observable_updowncounter},
     {"create_observable_gauge", l_create_observable_gauge},
+    {"create_histogram", l_create_histogram},
     {"flush", l_flush},
     {NULL, NULL}
 };
@@ -572,6 +733,12 @@ static const luaL_Reg counter_methods[] =
 static const luaL_Reg updowncounter_methods[] =
 {
     {"add", l_updowncounter_add},
+    {NULL, NULL}
+};
+
+static const luaL_Reg histogram_methods[] =
+{
+    {"record", l_histogram_record},
     {NULL, NULL}
 };
 
@@ -617,6 +784,14 @@ static void set_index_metatable(lua_State *L)
     lua_setfield(L, -2, "__index");
     lua_pushstring(L, "__gc");
     lua_pushcfunction(L, l_updowncounter_gc);
+    lua_settable(L, -3);
+
+    luaL_newmetatable(L, "Histogram");
+    luaL_setfuncs(L, histogram_methods, 0);
+    lua_pushvalue(L, -1);
+    lua_setfield(L, -2, "__index");
+    lua_pushstring(L, "__gc");
+    lua_pushcfunction(L, l_histogram_gc);
     lua_settable(L, -3);
 
     luaL_newmetatable(L, "ObservableCounter");

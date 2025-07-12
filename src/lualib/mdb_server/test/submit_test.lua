@@ -30,7 +30,6 @@ local test_worker = [[
     local otel_logs = require 'otel.logs'
 
     log:set_log_module_name('observability')
-
     local logger = otel_logs.create_otel_logger('test_logs')
     logger:log(9, "Test log record")
     logger:flush()

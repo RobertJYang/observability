@@ -9,21 +9,22 @@
  * See the Mulan PSL v2 for more details.
  */
 #include <lua.hpp>
+#include <mutex>
 #include "opentelemetry/logs/logger.h"
 #include "opentelemetry/logs/provider.h"
-#include "opentelemetry/sdk/logs/batch_log_record_processor_factory.h"
-#include "opentelemetry/sdk/logs/batch_log_record_processor_options.h"
-#include "opentelemetry/sdk/logs/logger_provider.h"
-#include "opentelemetry/exporters/otlp/otlp_grpc_log_record_exporter_factory.h"
-#include "opentelemetry/exporters/otlp/otlp_grpc_log_record_exporter_options.h"
-#include "opentelemetry/sdk/logs/logger_provider_factory.h"
 #include "opentelemetry/sdk/logs/exporter.h"
 #include "opentelemetry/sdk/logs/processor.h"
+#include "opentelemetry/sdk/logs/logger_provider.h"
+#include "opentelemetry/sdk/logs/logger_provider_factory.h"
+#include "opentelemetry/sdk/logs/batch_log_record_processor_factory.h"
+#include "opentelemetry/sdk/logs/batch_log_record_processor_options.h"
 #define BUILD_TYPE_DT (0x0a)
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
 #include "opentelemetry/exporters/ostream/log_record_exporter_factory.h"
 #include <fstream>
 #endif
+#include "opentelemetry/exporters/otlp/otlp_grpc_log_record_exporter_factory.h"
+#include "opentelemetry/exporters/otlp/otlp_grpc_log_record_exporter_options.h"
 
 #include "utils/utils.h"
 
@@ -35,8 +36,12 @@ namespace otlp = opentelemetry::exporter::otlp;
 class LuaOtelLoggerProvider
 {
 public:
-    LuaOtelLoggerProvider()
+    void InitLoggerProvider(int max_size=2048, int delay_millies=5000, int max_export_batch_size=512)
     {
+        std::lock_guard<std::recursive_mutex> guard(m_mutex);
+        if (delay_millies == m_delay_millies) {
+            return;
+        }
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
         Utils::initialize_telemetry();
         file.open("./otel_logs.txt");
@@ -46,7 +51,6 @@ public:
         std::shared_ptr<logs_api::LoggerProvider> provider(logs_sdk::LoggerProviderFactory::Create(std::move(processor)));
 
         logs_api::Provider::SetLoggerProvider(provider);
-        m_provider = provider;
 #else
         Utils::initialize_telemetry();
         otlp::OtlpGrpcLogRecordExporterOptions opts;
@@ -54,21 +58,49 @@ public:
         opts.use_ssl_credentials = false;
         auto exporter = otlp::OtlpGrpcLogRecordExporterFactory::Create(opts);
         logs_sdk::BatchLogRecordProcessorOptions options;
+        options.max_queue_size = max_size;
+        options.schedule_delay_millis = std::chrono::milliseconds(delay_millies);
+        options.max_export_batch_size = max_export_batch_size;
         auto processor = logs_sdk::BatchLogRecordProcessorFactory::Create(std::move(exporter), options);
         std::shared_ptr<logs_api::LoggerProvider> provider(logs_sdk::LoggerProviderFactory::Create(std::move(processor)));
         logs_api::Provider::SetLoggerProvider(provider);
-        m_provider = provider;
 #endif
+        m_delay_millies = delay_millies;
+        m_is_init = true;
     }
 
     nostd::shared_ptr<logs_api::Logger> GetLogger(const std::string &name)
     {
-        return m_provider->GetLogger(name);
+        if (!m_is_init) {
+            std::lock_guard<std::recursive_mutex> guard(m_mutex);
+            if (!m_is_init) {
+                InitLoggerProvider();
+            }
+        }
+        return logs_api::Provider::GetLoggerProvider()->GetLogger(name);
     }
 
     void ForceFlush(std::chrono::microseconds timeout)
     {
-        static_cast<logs_sdk::LoggerProvider *>(m_provider.get())->ForceFlush(timeout);
+        if (!m_is_init) {
+            return;
+        }
+        static_cast<logs_sdk::LoggerProvider *>(logs_api::Provider::GetLoggerProvider().get())->ForceFlush(timeout);
+    }
+
+    void DeInitLoggerProvider()
+    {
+        if (!m_is_init) {
+            return;
+        }
+        std::lock_guard<std::recursive_mutex> guard(m_mutex);
+        if (!m_is_init) {
+            return;
+        }
+        m_delay_millies = 0;
+        std::shared_ptr<logs_api::LoggerProvider> none;
+        logs_api::Provider::SetLoggerProvider(none);
+        m_is_init = false;
     }
 
     ~LuaOtelLoggerProvider()
@@ -79,7 +111,9 @@ public:
     }
 
 private:
-    std::shared_ptr<logs_api::LoggerProvider> m_provider;
+    int m_delay_millies = 0;
+    bool m_is_init = false;
+    std::recursive_mutex m_mutex;
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
     std::ofstream file;
 #endif
@@ -142,6 +176,26 @@ static int lua_flush(lua_State *L)
     return 0;
 }
 
+static int l_init_logger_provider(lua_State *L)
+{
+    // 最大队列大小,未指定使用默认值2048
+    int max_queue_size = lua_isinteger(L, 1) ? static_cast<int32_t>(lua_tointeger(L, 1)) : 2048;
+
+    // 发送间隔,未指定使用默认值5000ms
+    int schedule_delay_millis = lua_isinteger(L, 2) ? static_cast<int32_t>(lua_tointeger(L, 2)) : 5000;
+
+    // 每次导出的最大批次大小, 小于等于最大队列大小，未指定使用默认值512
+    int max_export_batch_size = lua_isinteger(L, 3) ? static_cast<int32_t>(lua_tointeger(L, 3)) : 512;
+    loggerProvider.InitLoggerProvider(max_queue_size, schedule_delay_millis, max_export_batch_size);
+    return 0;
+}
+
+static int l_deinit_logger_provider(lua_State *L)
+{
+    loggerProvider.DeInitLoggerProvider();
+    return 0;
+}
+
 static const luaL_Reg logger_methods[] = {{"log", lua_log}, {"flush", lua_flush}, {nullptr, nullptr}};
 static int l_create_otel_logger(lua_State *L)
 {
@@ -161,7 +215,12 @@ extern "C" int luaopen_otel_logs(lua_State *L)
     lua_pushvalue(L, -1);
     lua_setfield(L, -2, "__index");
 
-    luaL_Reg lib[] = {{"create_otel_logger", l_create_otel_logger}, {nullptr, nullptr}};
+    luaL_Reg lib[] = {
+        {"create_otel_logger", l_create_otel_logger},
+        {"init_logger_provider", l_init_logger_provider},
+        {"deinit_logger_provider", l_deinit_logger_provider},
+        {nullptr, nullptr}
+    };
     luaL_newlib(L, lib);
     return 1;
 }
