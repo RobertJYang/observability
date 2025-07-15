@@ -18,6 +18,7 @@ local Col = require 'database.column'
 ---@class ObservabilityServiceTable: Table
 ---@field Enabled FieldBase
 ---@field TLSMode FieldBase
+---@field ServerIdentity FieldBase
 ---@field Id FieldBase
 
 ---@class ReceiversTable: Table
@@ -44,7 +45,8 @@ function ObservabilityDBDatabase.new(path, datas)
     obj.ObservabilityService = db:Table('t_observability', {
         Enabled = Col.BooleandField():cid(1):persistence_key('protect_power_off'):null():default(false),
         TLSMode = Col.TextField():cid(2):persistence_key('protect_power_off'):null():default('\'TLS\''),
-        Id = Col.IntegerField():cid(3):primary_key():persistence_key('protect_power_off'):max_length(8)
+        ServerIdentity = Col.TextField():cid(3):persistence_key('protect_power_off'):null():default('\'BoardSN\''),
+        Id = Col.IntegerField():cid(4):primary_key():persistence_key('protect_power_off'):max_length(8)
     }, 'protect_power_off'):create_if_not_exist(datas and datas['t_observability'])
     obj.Receivers = db:Table('t_observability_receivers', {
         ReceiverId = Col.IntegerField():cid(1):primary_key():persistence_key('protect_power_off'):max_length(8):default(

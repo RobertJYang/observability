@@ -24,6 +24,10 @@ local foreach_non_virtual_interface_objects = mdb_service.foreach_non_virtual_in
 local CertificateService = require 'observability.json_types.CertificateService'
 local Certificate = require 'observability.json_types.Certificate'
 local Observability = require 'observability.json_types.Observability'
+local Board = require 'observability.json_types.Board'
+local Product = require 'observability.json_types.Product'
+local Assembly = require 'observability.json_types.Assembly'
+local Overview = require 'observability.json_types.Overview'
 
 ---@class observability_client: BasicClient
 local observability_client = class(app_base.Client)
@@ -34,6 +38,38 @@ end
 
 function observability_client:ForeachCertificateObjects(cb)
     return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.CertificateService.Certificate', cb, true)
+end
+
+function observability_client:GetBoardObjects()
+    return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.FruData.Board', true)
+end
+
+function observability_client:ForeachBoardObjects(cb)
+    return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.FruData.Board', cb, true)
+end
+
+function observability_client:GetProductObjects()
+    return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.FruData.Product', true)
+end
+
+function observability_client:ForeachProductObjects(cb)
+    return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.FruData.Product', cb, true)
+end
+
+function observability_client:GetAssemblyObjects()
+    return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Assembly', true)
+end
+
+function observability_client:ForeachAssemblyObjects(cb)
+    return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Assembly', cb, true)
+end
+
+function observability_client:GetOverviewObjects()
+    return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.FruData.Overview', true)
+end
+
+function observability_client:ForeachOverviewObjects(cb)
+    return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.FruData.Overview', cb, true)
 end
 
 function observability_client:GetCertificateServiceCertificateServiceObject()
@@ -81,6 +117,61 @@ function observability_client:OnObservabilityInterfacesRemoved(cb)
     local path_namespace = '/bmc/kepler/Dashboard'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
         cb, 'bmc.kepler.Dashboard.Observability')
+end
+
+function observability_client:OnBoardPropertiesChanged(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_properties_changed(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Systems.FruData.Board', {'BoardSerialNumber'})
+end
+
+function observability_client:OnBoardInterfacesAdded(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Systems.FruData.Board')
+end
+
+function observability_client:OnBoardInterfacesRemoved(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Systems.FruData.Board')
+end
+
+function observability_client:OnProductPropertiesChanged(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_properties_changed(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Systems.FruData.Product', {'AssetTag'})
+end
+
+function observability_client:OnProductInterfacesAdded(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Systems.FruData.Product')
+end
+
+function observability_client:OnProductInterfacesRemoved(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Systems.FruData.Product')
+end
+
+function observability_client:OnAssemblyPropertiesChanged(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_properties_changed(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Assembly', {'HostName'})
+end
+
+function observability_client:OnAssemblyInterfacesAdded(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Assembly')
+end
+
+function observability_client:OnAssemblyInterfacesRemoved(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Assembly')
+end
+
+function observability_client:OnOverviewInterfacesAdded(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Systems.FruData.Overview')
+end
+
+function observability_client:OnOverviewInterfacesRemoved(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Systems.FruData.Overview')
 end
 
 ---@param CertificateUsageType CertificateService.CertificateUsageType

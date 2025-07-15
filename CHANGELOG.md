@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.23] - 2025-7-12
+- 支持可观测数据上报增加主机标识
+- 修改可观测测试功能上报方式由curl更改为grpc
+
 ## [1.80.22] - 2025-7-1
 - 去除44318端口注册流程
 

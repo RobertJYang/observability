@@ -272,6 +272,95 @@ function m:write_data_to_fifo()
     return true
 end
 
+local function get_board_sn()
+    local board_objs = observability_client:GetBoardObjects()
+    local overview_objs = observability_client:GetOverviewObjects()
+    if board_objs == nil or overview_objs == nil then
+        log:error("Get board serial number failed")
+        return ''
+    end
+
+    for path, obj in pairs(board_objs) do
+        if overview_objs[path].FruId and overview_objs[path].FruId == defs.FRU_ID then
+            return obj.BoardSerialNumber or ''
+        end
+    end
+
+    log:error('Get board serial number failed')
+    return ''
+end
+
+local function get_asset_tag()
+    local product_objs = observability_client:GetProductObjects()
+    local overview_objs = observability_client:GetOverviewObjects()
+    if product_objs == nil or overview_objs == nil then
+        log:error("Get asset tag failed")
+        return ''
+    end
+
+    for path, obj in pairs(product_objs) do
+        if overview_objs[path].FruId and overview_objs[path].FruId == defs.FRU_ID then
+            return obj.AssetTag or ''
+        end
+    end
+
+    log:error("Get asset tag failed")
+    return ''
+end
+
+local function get_host_name()
+    local assembly_objs = observability_client:GetAssemblyObjects()
+    if assembly_objs == nil then
+        log:error("Get host name failed")
+        return ''
+    end
+
+    local host_name = assembly_objs[defs.ASSEMBLY_PATH].HostName
+
+    if host_name == nil then
+        log:error("Get host name failed")
+        return ''
+    end
+
+    return host_name
+end
+
+local function add_identity_config(obj)
+    local get_identity_func = {
+        ['BoardSN'] = get_board_sn,
+        ['ProductAssetTag'] = get_asset_tag,
+        ['HostName'] = get_host_name
+    }
+
+    local identity = ''
+    if get_identity_func[obj.ServerIdentity] then
+        identity = get_identity_func[obj.ServerIdentity]()
+    end
+    if identity == '' then
+        identity = '\"\"'
+    end
+
+    local config = {
+        '      add_label: ServerIdentity ' .. identity,
+        '      processors:',
+        '        traces:',
+        '          - name: content_modifier',
+        '            context: span_attributes',
+        '            action: insert',
+        '            key: ServerIdentity',
+        '            value: ' .. identity,
+        '        logs:',
+        '          - name: content_modifier',
+        '            context: otel_resource_attributes',
+        '            action: insert',
+        '            key: ServerIdentity',
+        '            value: ' .. identity,
+        '\n'
+    }
+
+    return table.concat(config, '\n')
+end
+
 -- 获取持久化数据生成配置
 function m:get_persistence_config(receiver_id)
     local observability_obj = self.db:select(self.db.ObservabilityService):first()
@@ -291,8 +380,10 @@ function m:get_persistence_config(receiver_id)
         return nil
     end
 
+    local identity_config = add_identity_config(observability_obj)
+
     config[#config + 1] = '\n'
-    return table.concat(config)
+    return table.concat(config) .. identity_config
 end
 
 return m

@@ -54,6 +54,17 @@ local ObservabilityService = {
                 ['usage'] = {'PoweroffPer'},
                 ['privilege'] = {['read'] = {'ReadOnly'}, ['write'] = {'DiagnoseMgmt'}},
                 ['validator'] = observability_service_intf_types.TLSMode
+            },
+            ['ServerIdentity'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = false,
+                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['default'] = 'BoardSN',
+                ['description'] = '可观测数据携带的主机标识类型, BoardSN:单板序列号、ProductAssetTag:产品资产标签、HostName:主机名',
+                ['enum'] = {'BoardSN', 'ProductAssetTag', 'HostName'},
+                ['usage'] = {'PoweroffPer'},
+                ['privilege'] = {['read'] = {'ReadOnly'}, ['write'] = {'DiagnoseMgmt'}},
+                ['validator'] = observability_service_intf_types.ServerIdentity
             }
         },
         ['bmc.kepler.Object.Properties'] = {
@@ -112,11 +123,12 @@ local ObservabilityService = {
     ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/ObservabilityService'),
     ['new_mdb_objects'] = mdb.new_objects_builder({
         ['bmc.kepler.ObservabilityService'] = {
-            ['property_defaults'] = {['Enabled'] = false, ['TLSMode'] = 'TLS'},
+            ['property_defaults'] = {['Enabled'] = false, ['TLSMode'] = 'TLS', ['ServerIdentity'] = 'BoardSN'},
             ['privileges'] = {
                 ['props'] = {
                     ['Enabled'] = {['read'] = privilege.ReadOnly, ['write'] = privilege.DiagnoseMgmt},
-                    ['TLSMode'] = {['read'] = privilege.ReadOnly, ['write'] = privilege.DiagnoseMgmt}
+                    ['TLSMode'] = {['read'] = privilege.ReadOnly, ['write'] = privilege.DiagnoseMgmt},
+                    ['ServerIdentity'] = {['read'] = privilege.ReadOnly, ['write'] = privilege.DiagnoseMgmt}
                 }
             },
             ['interface_types'] = observability_service_intf_types

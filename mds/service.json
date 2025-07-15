@@ -2,7 +2,7 @@
     "name": "observability",
     "type": "application",
     "deployConfig": "om_priv.service",
-    "version": "1.80.22",
+    "version": "1.80.23",
     "author": "Huawei",
     "license": "Mulan PSL v2",
     "description": "",
@@ -46,6 +46,32 @@
         {
             "path": "/bmc/kepler/Dashboard",
             "interface": "bmc.kepler.Dashboard.Observability",
+            "properties": {}
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Systems.FruData.Board",
+            "properties": {
+                "BoardSerialNumber": ["subscribe"]
+            }
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Systems.FruData.Product",
+            "properties": {
+                "AssetTag": ["subscribe"]
+            }
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Assembly",
+            "properties": {
+                "HostName": ["subscribe"]
+            }
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Systems.FruData.Overview",
             "properties": {}
         }
     ]

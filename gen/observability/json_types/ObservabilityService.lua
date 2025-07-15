@@ -18,6 +18,57 @@ local mdb = require 'mc.mdb'
 
 local ObservabilityService = {}
 
+---@class ObservabilityService.ServerIdentity
+---@field ServerIdentity string
+local TServerIdentity = {}
+TServerIdentity.__index = TServerIdentity
+TServerIdentity.group = {}
+
+local function TServerIdentity_from_obj(obj)
+    return setmetatable(obj, TServerIdentity)
+end
+
+function TServerIdentity.new(ServerIdentity)
+    return TServerIdentity_from_obj({ServerIdentity = ServerIdentity or [=[BoardSN]=]})
+end
+---@param obj ObservabilityService.ServerIdentity
+function TServerIdentity:init_from_obj(obj)
+    self.ServerIdentity = obj.ServerIdentity or [=[BoardSN]=]
+end
+
+function TServerIdentity:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TServerIdentity.group)
+end
+
+TServerIdentity.from_obj = TServerIdentity_from_obj
+
+TServerIdentity.proto_property = {'ServerIdentity'}
+
+TServerIdentity.default = {''}
+
+TServerIdentity.struct = {{name = 'ServerIdentity', is_array = false, struct = nil}}
+
+function TServerIdentity:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'ServerIdentity', self.ServerIdentity, 'string', false, errs, need_convert)
+
+    if self.ServerIdentity ~= nil then
+        validate.Enum(prefix .. 'ServerIdentity', self.ServerIdentity, '', {'BoardSN', 'ProductAssetTag', 'HostName'},
+            errs, need_convert)
+    end
+
+    TServerIdentity:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TServerIdentity.proto_property, errs, need_convert)
+    return self
+end
+
+function TServerIdentity:unpack(_)
+    return self.ServerIdentity
+end
+
+ObservabilityService.ServerIdentity = TServerIdentity
+
 ---@class ObservabilityService.TLSMode
 ---@field TLSMode string
 local TTLSMode = {}
@@ -116,7 +167,8 @@ ObservabilityService.Enabled = TEnabled
 
 ObservabilityService.interface = mdb.register_interface('bmc.kepler.ObservabilityService', {
     Enabled = {'b', {'EMIT_CHANGE'}, false, false, false},
-    TLSMode = {'s', {'EMIT_CHANGE'}, false, 'TLS', false}
+    TLSMode = {'s', {'EMIT_CHANGE'}, false, 'TLS', false},
+    ServerIdentity = {'s', {}, false, 'BoardSN', false}
 }, {}, {})
 
 return ObservabilityService

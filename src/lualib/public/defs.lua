@@ -29,4 +29,10 @@ defs.FLUENT_BIT_PID_FILE_PATH = '/dev/shm/observability/fluent-bit.pid'
 defs.COMM_USER_GID = 101
 defs.COMM_USER_UID = 101
 
+defs.FRU_ID = 0
+defs.FRUDATA_BOARD_INTF = 'bmc.kepler.Systems.FruData.Board'
+defs.FRUDATA_PRODUCT_INTF = 'bmc.kepler.Systems.FruData.Product'
+defs.ASSEMBLY_PATH = '/bmc/kepler/Managers/1/Assembly'
+defs.ASSEMBLY_INTF = 'bmc.kepler.Assembly'
+
 return defs

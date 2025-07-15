@@ -73,3 +73,23 @@ function TestMock:test_write_fifo_mock()
     end)
     assert(ok)
 end
+
+function TestMock:test_generate_identity_config()
+    self.db:update(self.db.ObservabilityService):value({TLSMode = "TLS"}):exec()
+    local ok = pcall(function ()
+        self.config:get_persistence_config(0)
+    end)
+    assert(ok)
+
+    self.db:update(self.db.ObservabilityService):value({ServerIdentity = "ProductAssetTag"}):exec()
+    ok = pcall(function ()
+        self.config:get_persistence_config(0)
+    end)
+    assert(ok)
+
+    self.db:update(self.db.ObservabilityService):value({ServerIdentity = "HostName"}):exec()
+    ok = pcall(function ()
+        self.config:get_persistence_config(0)
+    end)
+    assert(ok)
+end
