@@ -17,6 +17,22 @@ function observability_client:GetDashboardObservabilityObject()
     return {Enabled = true}
 end
 
+function observability_client:GetProductObjects()
+    return {test = {AssetTag = 1}}
+end
+
+function observability_client:GetOverviewObjects()
+    return {test = {FruId = 0}}
+end
+
+function observability_client:GetBoardObjects()
+    return {test = {BoardSerialNumber = 1}}
+end
+
+function observability_client:GetAssemblyObjects()
+    return {['/bmc/kepler/Managers/1/Assembly'] = {HostName = ""}}
+end
+
 function observability_client:set_error(val)
     self.err = val
 end

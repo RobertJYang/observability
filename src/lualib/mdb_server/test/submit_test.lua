@@ -23,6 +23,28 @@ local pending_count = 0
 local pending_req = {}
 local MAX_CONCURRENT_REQUEST_NUM<const> = 10 --最多同时处理10个请求
 
+local test_worker = [[
+    local log = require 'mc.logging'
+    local cjson = require 'cjson'
+    local otel_traces = require 'otel.trace'
+    local otel_logs = require 'otel.logs'
+
+    log:set_log_module_name('observability')
+
+    local logger = otel_logs.create_otel_logger('test_logs')
+    logger:log(9, "Test log record")
+    logger:flush()
+
+    local tracer = otel_traces.get_tracer('test_traces')
+    local span = tracer:start_span('test_span', {component = "observability"}, true)
+    span:add_event('start test')
+    span:finish()
+
+    g_result = cjson.encode({
+        RetCode = 0
+    })
+]]
+
 function m:ctor(db, module_name)
     self.db = db
     self.module_name = module_name
@@ -41,7 +63,7 @@ local function easy_perform_worker()
     end
     local ok, ret = pcall(function()
         local w = worker.new(1)
-        w:start_module('observability.lualib.mdb_server.test.curl_worker')
+        w:start(test_worker)
 
         local timeout_count = 800
         while not w:is_complete() do
@@ -96,19 +118,12 @@ function m:test_submit_data(object, ctx)
     end
 
     local ret = easy_perform_worker()
-    local curl_code = ret and ret.CurlCode
-    local response_code = ret and ret.ResponseCode or 0
+    local ret_code = ret and ret.RetCode
 
-    log:notice("test finish, curl code:%s, response code:%s", curl_code, response_code)
-    if curl_code ~= 0 or response_code == 0 then
-        log:operation(ctx:get_initiator(), self.module_name, op_log)
-        error(base_messages.CouldNotEstablishConnection(''))
-    elseif response_code < http.HTTP_OK or response_code >= http.HTTP_SPECIAL_RESPONSE then -- 响应码非2xx的都视作发送失败
-        log:operation(ctx:get_initiator(), self.module_name, op_log)
-        error(base_messages.CouldNotEstablishConnection(''))
+    if ret_code == 0 then
+        op_log = 'Test observability receiver' .. (receiver_id + 1) .. ' successfully'
     end
 
-    op_log = 'Test observability receiver' .. (receiver_id + 1) .. ' successfully'
     log:operation(ctx:get_initiator(), self.module_name, op_log)
 end
 

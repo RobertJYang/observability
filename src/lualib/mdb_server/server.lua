@@ -50,12 +50,23 @@ local function after_change_TLSMode(obj, db, name, value, sender)
     log:operation(initiator, module_name, op_log)
 end
 
+local function after_change_server_identity(obj, db, name, value, sender)
+    local ok = set_config(db, name, value)
+    local result = ok and 'successfully' or 'failed'
+    local op_log = 'Set observability server identity to ' .. value .. ' ' .. result
+    local initiator = (context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator()
+    log:operation(initiator, module_name, op_log)
+end
+
 local after_change = {
     ['Enabled'] = function (...)
         after_change_enabled(...)
     end,
     ['TLSMode'] = function (...)
         after_change_TLSMode(...)
+    end,
+    ['ServerIdentity'] = function (...)
+        after_change_server_identity(...)
     end
 }
 
@@ -79,6 +90,7 @@ function module:register_observability_service(db, bus)
     local observability_service_obj = observability_service:get_mdb_object(observability_service_mdb_intf)
     observability_service_obj.Enabled = obj.Enabled
     observability_service_obj.TLSMode = obj.TLSMode
+    observability_service_obj.ServerIdentity = obj.ServerIdentity
     observability_service_obj.property_changed:on(function(name, value, sender)
         self.control:set_state_flag()
         return observability_config_changed_handle(observability_service_obj, db, name, value, sender)

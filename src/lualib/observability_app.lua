@@ -80,6 +80,72 @@ function observability:remote_monitor()
     end)
 end
 
+local function get_frudata_path()
+    -- 重试次数为300次
+    local retry_times = 300
+    local frudata_objs
+    local overview_objs
+    while retry_times > 0 do
+        frudata_objs = client:GetProductObjects()
+        overview_objs = client:GetOverviewObjects()
+        for path, _ in pairs(frudata_objs) do
+            if overview_objs[path].FruId and overview_objs[path].FruId == defs.FRU_ID then
+                return path
+            end
+        end
+        retry_times = retry_times - 1
+        skynet.sleep(200)
+    end
+
+    return nil
+end
+
+function observability:server_identity_remote_monitor()
+    -- 获取主板资源树路径
+    local frudata_path = get_frudata_path()
+    if frudata_path == nil then
+        log:error('Get frudata objects failed')
+        return
+    end
+
+    -- 监听BoardSerialNumber属性变更
+    client:OnBoardPropertiesChanged(function(values, path, intf)
+        if path ~= frudata_path or intf ~= defs.FRUDATA_BOARD_INTF then
+            return
+        end
+
+        local observability_obj = self.db:select(self.db.ObservabilityService):first()
+        if values['BoardSerialNumber'] ~= nil and observability_obj.ServerIdentity == 'BoardSN' then
+            self.control:set_state_flag()
+        end
+    end)
+
+    -- 监听AssetTag属性变更
+    client:OnProductPropertiesChanged(function(values, path, intf)
+        if path ~= frudata_path or intf ~= defs.FRUDATA_PRODUCT_INTF then
+            return
+        end
+
+        local observability_obj = self.db:select(self.db.ObservabilityService):first()
+        if values['AssetTag'] ~= nil and observability_obj.ServerIdentity == 'ProductAssetTag' then
+            self.control:set_state_flag()
+        end
+    end)
+
+    -- 监听HostName属性变更
+    client:OnAssemblyPropertiesChanged(function(values, path, intf)
+        local expect_path = string.match(path, '^/bmc/kepler/Managers/.+/Assembly.*$')
+        if not expect_path or intf ~= defs.ASSEMBLY_INTF then
+            return
+        end
+
+        local observability_obj = self.db:select(self.db.ObservabilityService):first()
+        if values['HostName'] ~= nil  and observability_obj.ServerIdentity == 'HostName' then
+            self.control:set_state_flag()
+        end
+    end)
+end
+
 function observability:init()
     log:notice('observability init start')
     self.super.init(self)
@@ -103,6 +169,7 @@ function observability:init()
 
     -- 注册监听资源树属性函数
     skynet.fork_once(observability.remote_monitor, self)
+    skynet.fork_once(observability.server_identity_remote_monitor, self)
 
     -- 生成fluent-bit pid文件，属主为comm_user
     if not vos.get_file_accessible(defs.TMP_OBSERVABILITY_DIR) then

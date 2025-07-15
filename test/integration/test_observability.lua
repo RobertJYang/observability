@@ -73,6 +73,76 @@ local function test_attribute_set(bus)
             'Enabled', gvariant.new_bool(true))
     end)
     assert(ok)
+
+    ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService',
+            'org.freedesktop.DBus.Properties', 'Set', 'ssv', 'bmc.kepler.ObservabilityService',
+            'ServerIdentity', gvariant.new_string('HostName'))
+    end)
+    assert(ok)
+end
+
+local function test_method(bus)
+    local ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Receivers/0',
+            'org.freedesktop.DBus.Properties', 'Set', 'ssv', 'bmc.kepler.ObservabilityService.Receiver',
+            'Address', gvariant.new_string('1.1.1.1'))
+    end)
+    assert(ok)
+
+    ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Receivers/0',
+            'bmc.kepler.ObservabilityService.Receiver', 'SubmitTestTelemetryData',
+            'a{ss}', require 'mc.context'.new())
+    end)
+    assert(ok)
+end
+
+local function test_identity_prop_change(bus)
+    -- 修改主机标识为SN
+    local ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService',
+            'org.freedesktop.DBus.Properties', 'Set', 'ssv', 'bmc.kepler.ObservabilityService',
+            'ServerIdentity', gvariant.new_string('BoardSN'))
+    end)
+    assert(ok)
+
+    ok = pcall(function()
+        bus:call('bmc.kepler.frudata', '/bmc/kepler/Systems/1/FruDatas/FruData_Fru0_010104',
+            'org.freedesktop.DBus.Properties', 'Set', 'ssv', 'bmc.kepler.Systems.FruData.Board',
+            'BoardSerialNumber', gvariant.new_string('1234'))
+    end)
+    assert(ok)
+
+    -- 修改主机标识为资产标签
+    ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService',
+            'org.freedesktop.DBus.Properties', 'Set', 'ssv', 'bmc.kepler.ObservabilityService',
+            'ServerIdentity', gvariant.new_string('ProductAssetTag'))
+    end)
+    assert(ok)
+
+    ok = pcall(function()
+        bus:call('bmc.kepler.frudata', '/bmc/kepler/Systems/1/FruDatas/FruData_Fru0_010104',
+            'org.freedesktop.DBus.Properties', 'Set', 'ssv', 'bmc.kepler.Systems.FruData.Product',
+            'AssetTag', gvariant.new_string('1234'))
+    end)
+    assert(ok)
+
+    -- 修改主机标识为主机名
+    ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService',
+            'org.freedesktop.DBus.Properties', 'Set', 'ssv', 'bmc.kepler.ObservabilityService',
+            'ServerIdentity', gvariant.new_string('HostName'))
+    end)
+    assert(ok)
+
+    ok = pcall(function()
+        bus:call('bmc.kepler.bmc_network', '/bmc/kepler/Managers/1/Assembly',
+            'org.freedesktop.DBus.Properties', 'Set', 'ssv', 'bmc.kepler.Assembly',
+            'HostName', gvariant.new_string('1234'))
+    end)
+    assert(ok)
 end
 
 local function test_observability()
@@ -81,6 +151,8 @@ local function test_observability()
     local bus = dbus.open_user(true)
     test_observability_mdb(bus)
     test_attribute_set(bus)
+    test_method(bus)
+    test_identity_prop_change(bus)
     log:info('================ test complete ================')
 end
 
@@ -89,6 +161,8 @@ skynet.start(function()
     prepare_test_data()
     test_common.dbus_launch()
     skynet.uniqueservice('persistence/service/main')
+    skynet.uniqueservice('mock_service/mock_frudata')
+    skynet.uniqueservice('mock_service/mock_bmc_network')
     skynet.uniqueservice('main')
     skynet.fork(function()
         local ok, err = pcall(test_observability)

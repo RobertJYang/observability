@@ -25,6 +25,16 @@
                         "usage": [
                             "PoweroffPer"
                         ]
+                    },
+                    "ServerIdentity": {
+                        "privilege": {
+                            "read": ["ReadOnly"],
+                            "write": ["DiagnoseMgmt"]
+                        },
+                        "default": "BoardSN",
+                        "usage": [
+                            "PoweroffPer"
+                        ]
                     }
                 }
             }
