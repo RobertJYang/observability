@@ -58,6 +58,7 @@ ECertificateUsageType.ManagerCACertificate = ECertificateUsageType.new(0)
 ECertificateUsageType.ManagerSSLCertificate = ECertificateUsageType.new(1)
 ECertificateUsageType.ManagerAccountCertificate = ECertificateUsageType.new(2)
 ECertificateUsageType.ManagerCMPCertificate = ECertificateUsageType.new(3)
+ECertificateUsageType.ManagerFirmwareCertificate = ECertificateUsageType.new(4)
 
 CertificateService.CertificateUsageType = ECertificateUsageType
 

@@ -27,6 +27,9 @@ end
 local ObservabilityServiceTypes = require 'observability.json_types.ObservabilityService'
 local PropertiesTypes = require 'observability.json_types.Properties'
 local ReceiverTypes = require 'observability.json_types.Receiver'
+local ObservabilityServiceTracesTypes = require 'observability.json_types.ObservabilityServiceTraces'
+local ObservabilityServiceMetricsTypes = require 'observability.json_types.ObservabilityServiceMetrics'
+local ObservabilityServiceLogsTypes = require 'observability.json_types.ObservabilityServiceLogs'
 
 local ObservabilityService = mdb.register_object('/bmc/kepler/ObservabilityService', {
     {name = 'bmc.kepler.ObservabilityService', interface = ObservabilityServiceTypes.interface},
@@ -46,6 +49,33 @@ function Receivers:ctor(Id)
     self.path = '/bmc/kepler/ObservabilityService/Receivers/' .. Id
 end
 
+local Traces = mdb.register_object('/bmc/kepler/ObservabilityService/Traces', {
+    {name = 'bmc.kepler.ObservabilityService.Traces', interface = ObservabilityServiceTracesTypes.interface},
+    {name = 'bmc.kepler.Object.Properties', interface = PropertiesTypes.interface}
+})
+
+function Traces:ctor()
+    self.path = '/bmc/kepler/ObservabilityService/Traces'
+end
+
+local Metrics = mdb.register_object('/bmc/kepler/ObservabilityService/Metrics', {
+    {name = 'bmc.kepler.ObservabilityService.Metrics', interface = ObservabilityServiceMetricsTypes.interface},
+    {name = 'bmc.kepler.Object.Properties', interface = PropertiesTypes.interface}
+})
+
+function Metrics:ctor()
+    self.path = '/bmc/kepler/ObservabilityService/Metrics'
+end
+
+local Logs = mdb.register_object('/bmc/kepler/ObservabilityService/Logs', {
+    {name = 'bmc.kepler.ObservabilityService.Logs', interface = ObservabilityServiceLogsTypes.interface},
+    {name = 'bmc.kepler.Object.Properties', interface = PropertiesTypes.interface}
+})
+
+function Logs:ctor()
+    self.path = '/bmc/kepler/ObservabilityService/Logs'
+end
+
 local model = require 'class.model'
 
 local observability_service = class(app_base.Service)
@@ -60,6 +90,19 @@ end
 function observability_service:CreateReceivers(Id, prop_setting_cb)
     local path = '/bmc/kepler/ObservabilityService/Receivers/' .. Id
     return object_manage.create_object('Receivers', path, path, prop_setting_cb)
+end
+
+function observability_service:CreateTraces(prop_setting_cb)
+    return object_manage.create_object('Traces', 'Traces_0', '/bmc/kepler/ObservabilityService/Traces', prop_setting_cb)
+end
+
+function observability_service:CreateMetrics(prop_setting_cb)
+    return object_manage.create_object('Metrics', 'Metrics_0', '/bmc/kepler/ObservabilityService/Metrics',
+        prop_setting_cb)
+end
+
+function observability_service:CreateLogs(prop_setting_cb)
+    return object_manage.create_object('Logs', 'Logs_0', '/bmc/kepler/ObservabilityService/Logs', prop_setting_cb)
 end
 
 function observability_service:ImplObservabilityServicePropertiesGetOptions(cb)
@@ -80,6 +123,54 @@ end
 
 function observability_service:ImplReceiversPropertiesGetPropertiesByOptions(cb)
     model.ImplReceiversPropertiesGetPropertiesByOptions(cb)
+end
+
+function observability_service:ImplTracesObservabilityServiceTracesGetConfigurations(cb)
+    model.ImplTracesObservabilityServiceTracesGetConfigurations(cb)
+end
+
+function observability_service:ImplTracesObservabilityServiceTracesSetConfigurations(cb)
+    model.ImplTracesObservabilityServiceTracesSetConfigurations(cb)
+end
+
+function observability_service:ImplTracesPropertiesGetOptions(cb)
+    model.ImplTracesPropertiesGetOptions(cb)
+end
+
+function observability_service:ImplTracesPropertiesGetPropertiesByOptions(cb)
+    model.ImplTracesPropertiesGetPropertiesByOptions(cb)
+end
+
+function observability_service:ImplMetricsObservabilityServiceMetricsGetConfigurations(cb)
+    model.ImplMetricsObservabilityServiceMetricsGetConfigurations(cb)
+end
+
+function observability_service:ImplMetricsObservabilityServiceMetricsSetConfigurations(cb)
+    model.ImplMetricsObservabilityServiceMetricsSetConfigurations(cb)
+end
+
+function observability_service:ImplMetricsPropertiesGetOptions(cb)
+    model.ImplMetricsPropertiesGetOptions(cb)
+end
+
+function observability_service:ImplMetricsPropertiesGetPropertiesByOptions(cb)
+    model.ImplMetricsPropertiesGetPropertiesByOptions(cb)
+end
+
+function observability_service:ImplLogsObservabilityServiceLogsGetConfigurations(cb)
+    model.ImplLogsObservabilityServiceLogsGetConfigurations(cb)
+end
+
+function observability_service:ImplLogsObservabilityServiceLogsSetConfigurations(cb)
+    model.ImplLogsObservabilityServiceLogsSetConfigurations(cb)
+end
+
+function observability_service:ImplLogsPropertiesGetOptions(cb)
+    model.ImplLogsPropertiesGetOptions(cb)
+end
+
+function observability_service:ImplLogsPropertiesGetPropertiesByOptions(cb)
+    model.ImplLogsPropertiesGetPropertiesByOptions(cb)
 end
 
 function observability_service:get_bus()

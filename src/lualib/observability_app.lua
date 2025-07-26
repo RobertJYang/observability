@@ -21,6 +21,7 @@ local server_mdb = require 'mdb_server.server'
 local receiver_mdb = require 'mdb_server.receiver'
 local log = require 'mc.logging'
 local vos = require 'utils.vos'
+local policy_config = require 'mdb_server.policy_config'
 local m_test = require 'mdb_server.test.submit_test'
 local m_control = require 'public.control'
 local defs = require 'public.defs'
@@ -40,8 +41,31 @@ end
 function observability:method_register()
     service:ImplReceiversReceiverSubmitTestTelemetryData(function(object, ctx)
         self.m_test:test_submit_data(object, ctx)
-    end
-    )
+    end)
+
+    service:ImplTracesObservabilityServiceTracesGetConfigurations(function(object, ctx)
+        return policy_config:get_traces_config()
+    end)
+
+    service:ImplTracesObservabilityServiceTracesSetConfigurations(function(object, ctx, config)
+        policy_config:set_traces_config(config)
+    end)
+
+    service:ImplMetricsObservabilityServiceMetricsGetConfigurations(function(object, ctx)
+        return policy_config:get_metrics_config()
+    end)
+
+    service:ImplMetricsObservabilityServiceMetricsSetConfigurations(function(object, ctx, config)
+        policy_config:set_metrics_config(config)
+    end)
+
+    service:ImplLogsObservabilityServiceLogsGetConfigurations(function(object, ctx)
+        return policy_config:get_logs_config()
+    end)
+
+    service:ImplLogsObservabilityServiceLogsSetConfigurations(function(object, ctx, config)
+        policy_config:set_logs_config(config)
+    end)
 end
 
 function observability:remote_monitor()
@@ -161,6 +185,9 @@ function observability:init()
 
     -- 接收端属性初始化
     receiver_mdb:init(self.db, self.bus)
+
+    -- 策略配置初始化
+    policy_config:init(self.db, self.bus)
 
     self.m_test = m_test.new(self.db, self.module_name)
 

@@ -38,6 +38,38 @@ function observability_client:OnAssemblyPropertiesChanged(cb)
         'bmc.kepler.Assembly', {'HostName'})
 end
 
+function observability_client:GetDashboardObservabilityTracesObject()
+    return {
+        SamplingRate = 0.5,
+        SamplingPolicy = 2,
+        SamplingLevel = 3,
+        ExportIntervalSeconds = 5,
+        set_property = function(prop_name, prop_value)
+            return 0
+        end
+    }
+end
+
+function observability_client:GetDashboardObservabilityMetricsObject()
+    return {
+        ExportIntervalSeconds = 5,
+        ActivatedMetrics = {"bmc.hw.chip.io"},
+        set_property = function(prop_name, prop_value)
+            return 0
+        end
+    }
+end
+
+function observability_client:GetDashboardObservabilityLogsObject()
+    return {
+        Enabled = false,
+        ExportIntervalSeconds = 5,
+        set_property = function(prop_name, prop_value)
+            return 0
+        end
+    }
+end
+
 function observability_client:set_error(val)
     self.err = val
 end

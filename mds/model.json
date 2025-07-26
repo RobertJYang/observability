@@ -108,5 +108,58 @@
                 }
             }
         }
+    },
+    "Traces": {
+        "path": "/bmc/kepler/ObservabilityService/Traces",
+        "interfaces": {
+            "bmc.kepler.ObservabilityService.Traces": {
+                "methods": {
+                    "GetConfigurations": {
+                        "privilege":["ReadOnly"]
+                    },
+                    "SetConfigurations": {
+                        "privilege":["DiagnoseMgmt"]
+                    }
+                }
+            }
+        }
+    },
+    "Metrics": {
+        "path": "/bmc/kepler/ObservabilityService/Metrics",
+        "interfaces": {
+            "bmc.kepler.ObservabilityService.Metrics": {
+                "properties": {
+                    "SupportedMetrics": {
+                        "privilege": {
+                            "read": ["ReadOnly"]
+                        },
+                        "default": []
+                    }
+                },
+                "methods": {
+                    "GetConfigurations": {
+                        "privilege":["ReadOnly"]
+                    },
+                    "SetConfigurations": {
+                        "privilege":["DiagnoseMgmt"]
+                    }
+                }
+            }
+        }
+    },
+    "Logs": {
+        "path": "/bmc/kepler/ObservabilityService/Logs",
+        "interfaces": {
+            "bmc.kepler.ObservabilityService.Logs": {
+                "methods": {
+                    "GetConfigurations": {
+                        "privilege":["ReadOnly"]
+                    },
+                    "SetConfigurations": {
+                        "privilege":["DiagnoseMgmt"]
+                    }
+                }
+            }
+        }
     }
 }

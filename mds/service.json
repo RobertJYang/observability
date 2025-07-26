@@ -2,7 +2,7 @@
     "name": "observability",
     "type": "application",
     "deployConfig": "om_priv.service",
-    "version": "1.80.23",
+    "version": "1.90.1",
     "author": "Huawei",
     "license": "Mulan PSL v2",
     "description": "",
@@ -46,6 +46,21 @@
         {
             "path": "/bmc/kepler/Dashboard",
             "interface": "bmc.kepler.Dashboard.Observability",
+            "properties": {}
+        },
+        {
+            "path": "/bmc/kepler/Dashboard",
+            "interface": "bmc.kepler.Dashboard.Observability.Traces",
+            "properties": {}
+        },
+        {
+            "path": "/bmc/kepler/Dashboard",
+            "interface": "bmc.kepler.Dashboard.Observability.Metrics",
+            "properties": {}
+        },
+        {
+            "path": "/bmc/kepler/Dashboard",
+            "interface": "bmc.kepler.Dashboard.Observability.Logs",
             "properties": {}
         },
         {
