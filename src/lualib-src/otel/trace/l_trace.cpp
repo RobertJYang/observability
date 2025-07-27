@@ -20,8 +20,16 @@
 #include <opentelemetry/sdk/trace/tracer_provider_factory.h>
 #include <opentelemetry/sdk/trace/batch_span_processor_factory.h>
 #include <opentelemetry/sdk/trace/batch_span_processor_options.h>
-#include <opentelemetry/exporters/otlp/otlp_grpc_exporter.h>
 #include "opentelemetry/exporters/otlp/otlp_grpc_exporter_factory.h"
+#include <opentelemetry/sdk/resource/resource.h>
+
+#include <cmath>
+
+#include <opentelemetry/sdk/trace/sampler.h>
+#include <opentelemetry/sdk/trace/samplers/parent.h>
+#include <opentelemetry/sdk/trace/samplers/always_on.h>
+#include <opentelemetry/sdk/trace/samplers/always_off.h>
+#include <opentelemetry/sdk/trace/samplers/trace_id_ratio.h>
 
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
 #include <opentelemetry/exporters/ostream/span_exporter_factory.h>
@@ -30,22 +38,137 @@
 #endif
 #include "utils/utils.h"
 
-static bool hasProvider = false;
-static std::mutex initMutex;
+
+// 配置参数,用于记录和对比参数
+struct TracerConfig {
+    int max_queue_size = 2048;
+    int schedule_delay_millis = 5000;
+    int max_export_batch_size = 512;
+    
+    bool operator==(const TracerConfig& other) const {
+        return max_queue_size == other.max_queue_size &&
+            schedule_delay_millis == other.schedule_delay_millis &&
+            max_export_batch_size == other.max_export_batch_size;
+    }
+    
+    bool operator!=(const TracerConfig& other) const {
+        return !(*this == other);
+    }
+};
 
 namespace Otel {
 
 namespace common = opentelemetry::common;
+namespace sdk_trace = opentelemetry::sdk::trace;
+namespace trace = opentelemetry::trace;
 using namespace opentelemetry::trace;
 using opentelemetry::nostd::string_view;
 using Link = std::vector<std::pair<SpanContext, std::map<nostd::string_view, common::AttributeValue>>>;
 
+static constexpr size_t MAX_CACHE_SIZE = 15;
+static TracerConfig currentConfig;
+static std::mutex initMutex;
+static bool hasProvider = false;
+static std::unordered_map<std::string, std::chrono::steady_clock::time_point> force_sample_map_cache;
+
+class CustomSampler : public sdk_trace::Sampler {
+public:
+    CustomSampler() {
+        parent_based_sampler = std::make_shared<sdk_trace::ParentBasedSampler>(
+            std::make_shared<sdk_trace::AlwaysOffSampler>()
+        );
+    }
+
+    sdk_trace::SamplingResult ShouldSample(
+        const trace::SpanContext &parent_context,
+        trace::TraceId trace_id,
+        nostd::string_view name,
+        trace::SpanKind span_kind,
+        const common::KeyValueIterable &attributes,
+        const trace::SpanContextKeyValueIterable &links) noexcept override
+    {
+        double dynamic_ratio = 0.0;    // 强制采样，负载采样率
+        double specified_ratio = 0.0;  // 对象采样率，全局采样率
+        parse_sampling_params(attributes, dynamic_ratio, specified_ratio);
+
+        auto result = parent_based_sampler->ShouldSample(
+            parent_context, trace_id, name, span_kind, attributes, links);
+        
+        if (result.decision == sdk_trace::Decision::DROP) {
+            // dynamic_ratio = 1.0为强制创建场景
+            if (dynamic_ratio == 1.0) {
+                return get_always_on_sampler()->ShouldSample(
+                    parent_context, trace_id, name, span_kind, attributes, links);
+            }
+            
+            // 对于 Server/Consumer 类型，使用 ratio sampler
+            if (span_kind == SpanKind::kServer || span_kind == SpanKind::kConsumer) {
+                result = get_ratio_sampler((specified_ratio > 0.0) ? specified_ratio : dynamic_ratio)->ShouldSample(
+                    parent_context, trace_id, name, span_kind, attributes, links);
+            }
+        }
+        return result;
+    }
+
+    nostd::string_view GetDescription() const noexcept override {
+        return "CustomSampler(ParentBased & Ratio{0.000000} for Server/Consumer)";
+    }
+private:
+    void parse_sampling_params(const common::KeyValueIterable &attributes, double &dynamic_ratio, double &specified_ratio) {
+        // 只解析，不删除
+        attributes.ForEachKeyValue([&](nostd::string_view k, const common::AttributeValue &v) {
+            if (k == "otel.dynamic.ratio") {
+                dynamic_ratio = extract_double_value(v);
+            } else if (k == "otel.specified.ratio") {
+                specified_ratio = extract_double_value(v);
+            }
+            return true;
+        });
+    }
+
+    static double extract_double_value(const common::AttributeValue &v) {
+        if (nostd::holds_alternative<double>(v)) {
+            return nostd::get<double>(v);
+        } else if (nostd::holds_alternative<int64_t>(v)) {
+            return static_cast<double>(nostd::get<int64_t>(v));
+        } else if (nostd::holds_alternative<int>(v)) {
+            return static_cast<double>(nostd::get<int>(v));
+        }
+        return 0.0;
+    }
+
+    std::shared_ptr<sdk_trace::AlwaysOnSampler> get_always_on_sampler() {
+        static std::shared_ptr<sdk_trace::AlwaysOnSampler> always_on_sampler = std::make_shared<sdk_trace::AlwaysOnSampler>();
+        return always_on_sampler;
+    }
+
+    std::shared_ptr<sdk_trace::TraceIdRatioBasedSampler> get_ratio_sampler(double ratio) {
+        std::lock_guard<std::mutex> lock(ratio_cache_mutex);
+        double normalized_ratio = std::round(ratio * 1000000.0) / 1000000.0;
+        auto it = ratio_sampler_cache.find(normalized_ratio);
+        if (it != ratio_sampler_cache.end()) {
+            return it->second;
+        } else {
+            auto sampler = std::make_shared<sdk_trace::TraceIdRatioBasedSampler>(normalized_ratio);
+            if (ratio_sampler_cache.size() >= MAX_CACHE_SIZE) {
+                ratio_sampler_cache.erase(ratio_sampler_cache.begin());
+            }
+            ratio_sampler_cache[normalized_ratio] = sampler;
+            return sampler;
+        }
+    }
+
+    std::shared_ptr<sdk_trace::Sampler> parent_based_sampler;
+    std::unordered_map<double, std::shared_ptr<sdk_trace::TraceIdRatioBasedSampler>> ratio_sampler_cache;
+    std::mutex ratio_cache_mutex;
+};
+
 struct LuaTracer {
-    nostd::shared_ptr<opentelemetry::trace::Tracer> tracer;
+    nostd::shared_ptr<trace::Tracer> tracer;
 };
 
 struct LuaSpan {
-    nostd::shared_ptr<opentelemetry::trace::Span> span;
+    nostd::shared_ptr<trace::Span> span;
 };
 
 namespace LTracer {
@@ -139,7 +262,7 @@ static int push_context(lua_State* L, const SpanContext& ctx)
     return 1;
 }
 
-static opentelemetry::trace::TraceId GetTraceId(lua_State* L) {
+static trace::TraceId GetTraceId(lua_State* L) {
     const char* trace_id_str = lua_tostring(L, -1);
     if (trace_id_str == nullptr) {
         luaL_error(L, "%s: invalid trace id", __FUNCTION__);
@@ -149,10 +272,10 @@ static opentelemetry::trace::TraceId GetTraceId(lua_State* L) {
     if (trace_id_bytes.empty() || trace_id_bytes.size() != 16) {
         luaL_error(L, "%s: invalid trace id", __FUNCTION__);
     }
-    return opentelemetry::trace::TraceId(trace_id_bytes);
+    return trace::TraceId(trace_id_bytes);
 }
 
-static opentelemetry::trace::SpanId GetSpanId(lua_State* L, int index) {
+static trace::SpanId GetSpanId(lua_State* L, int index) {
     lua_getfield(L, index, "span_id");
     const char* span_id_str = lua_tostring(L, -1);
     if (span_id_str == nullptr) {
@@ -164,7 +287,7 @@ static opentelemetry::trace::SpanId GetSpanId(lua_State* L, int index) {
         luaL_error(L, "%s: invalid span id", __FUNCTION__);
     }
 
-    return opentelemetry::trace::SpanId(span_id_bytes);
+    return trace::SpanId(span_id_bytes);
 }
 
 static uint8_t GetTraceFlags(lua_State* L, int index) {
@@ -193,7 +316,7 @@ static nostd::shared_ptr<TraceState> GetTraceState(lua_State* L, int index) {
         luaL_error(L, "%s: invalid trace state", __FUNCTION__);
     }
     lua_pop(L, 1);
-    auto trace_state = nostd::shared_ptr<TraceState>(TraceState::FromHeader(trace_state_str));
+    auto trace_state = nostd::shared_ptr<TraceState>(trace::TraceState::FromHeader(trace_state_str));
     if (!trace_state) {
         luaL_error(L, "%s: invalid trace state", __FUNCTION__);
     }
@@ -217,10 +340,10 @@ static SpanContext restore_context(lua_State* L, int index) {
     bool is_remote = GetIsRemote(L, index);
     nostd::shared_ptr<TraceState> trace_state = GetTraceState(L, index);
 
-    opentelemetry::trace::SpanContext ctx(
+    trace::SpanContext ctx(
         trace_id,
         span_id,
-        opentelemetry::trace::TraceFlags(trace_flags),
+        trace::TraceFlags(trace_flags),
         is_remote,
         trace_state
     );
@@ -233,7 +356,7 @@ std::string file_path = "./span_test.txt";
 static std::ofstream file(file_path);
 std::ostream& sout = file;
 
-static void init_tracer_provider() 
+static void init_tracer_provider(int max_size=2048, int delay_millies=5000, int export_size=512) 
 {
     std::lock_guard<std::mutex> guard(initMutex);
     if (hasProvider) {
@@ -242,15 +365,18 @@ static void init_tracer_provider()
     Utils::initialize_telemetry();
     auto exporter = opentelemetry::exporter::trace::OStreamSpanExporterFactory::Create(sout);
 
-    // 创建处理器
-    auto processor = std::unique_ptr<opentelemetry::sdk::trace::SpanProcessor>(
-        new opentelemetry::sdk::trace::SimpleSpanProcessor(std::move(exporter)));
+    // 创建输出流导出器
+    auto processor = std::unique_ptr<sdk_trace::SpanProcessor>(
+        new sdk_trace::SimpleSpanProcessor(std::move(exporter)));
+
+    // 自定义采样器
+    auto sampler = std::make_unique<CustomSampler>();
 
     // 创建TracerProvider
-    auto provider = opentelemetry::sdk::trace::TracerProviderFactory::Create(std::move(processor));
+    auto provider = sdk_trace::TracerProviderFactory::Create(std::move(processor), opentelemetry::sdk::resource::Resource::GetEmpty(), std::move(sampler));
 
     // 设置为全局Provider
-    opentelemetry::trace::Provider::SetTracerProvider(std::move(provider));
+    trace::Provider::SetTracerProvider(std::move(provider));
     hasProvider = true;
 }
 
@@ -265,48 +391,78 @@ static int flush(lua_State *L)
 static void init_tracer_provider(int max_size=2048, int delay_millies=5000, int export_size=512) 
 {
     std::lock_guard<std::mutex> guard(initMutex);
-    if (hasProvider) {
+    
+    // 创建新的配置
+    TracerConfig newConfig{max_size, delay_millies, export_size};
+    
+    // 如果配置没有变化且已经初始化过，则直接返回
+    if (hasProvider && currentConfig == newConfig) {
         return;
     }
+    
     Utils::initialize_telemetry();
     // 创建grpc导出器
     opentelemetry::exporter::otlp::OtlpGrpcExporterOptions opts;
     opts.endpoint = "localhost:44318";
     auto exporter = opentelemetry::exporter::otlp::OtlpGrpcExporterFactory::Create(opts);
 
-    opentelemetry::sdk::trace::BatchSpanProcessorOptions options{};
+    sdk_trace::BatchSpanProcessorOptions options{};
     options.max_queue_size = max_size;
     options.schedule_delay_millis = std::chrono::milliseconds(delay_millies);
     options.max_export_batch_size = export_size;
     
     // 创建处理器
-    auto processor = opentelemetry::sdk::trace::BatchSpanProcessorFactory::Create(std::move(exporter), options);
+    auto processor = sdk_trace::BatchSpanProcessorFactory::Create(std::move(exporter), options);
 
+    // 自定义采样器
+    auto sampler = std::make_unique<CustomSampler>();
+    
     // 创建TracerProvider
-    auto provider = opentelemetry::sdk::trace::TracerProviderFactory::Create(std::move(processor));
+    auto provider = sdk_trace::TracerProviderFactory::Create(std::move(processor), opentelemetry::sdk::resource::Resource::GetEmpty(), std::move(sampler));
 
     // 设置为全局Provider
-    opentelemetry::trace::Provider::SetTracerProvider(std::move(provider));
+    trace::Provider::SetTracerProvider(std::move(provider));
+    
+    // 更新当前配置
+    currentConfig = newConfig;
     hasProvider = true;
 }
 
+
+#endif
+
 static int l_init_tracer_provider(lua_State *L)
 {
-     // 最大缓冲span数量,未指定使用默认值2048
-     int max_queue_size = lua_isinteger(L, 1) ? static_cast<int32_t>(lua_tointeger(L, 1)) : 2048;
+    // 最大缓冲span数量,未指定使用默认值2048
+    int max_queue_size = lua_isinteger(L, 1) ? static_cast<int32_t>(lua_tointeger(L, 1)) : 2048;
 
-     // 发送间隔,未指定使用默认值5000ms
-     int schedule_delay_millis = lua_isinteger(L, 2) ? static_cast<int32_t>(lua_tointeger(L, 2)) : 5000;
+    // 发送间隔,未指定使用默认值5000ms
+    int schedule_delay_millis = lua_isinteger(L, 2) ? static_cast<int32_t>(lua_tointeger(L, 2)) : 5000;
 
-     // 设置每次发送最大Span数量,未指定使用默认值512
-     int max_export_batch_size = lua_isinteger(L, 3) ? static_cast<int32_t>(lua_tointeger(L, 3)) : 512;
+    // 设置每次发送最大Span数量,未指定使用默认值512
+    int max_export_batch_size = lua_isinteger(L, 3) ? static_cast<int32_t>(lua_tointeger(L, 3)) : 512;
 
+    // 配置TracerProvider
     init_tracer_provider(max_queue_size, schedule_delay_millis, max_export_batch_size);
 
     return 0;
 }
 
-#endif
+static int l_deinit_tracer_provider(lua_State *L) 
+{
+    std::lock_guard<std::mutex> guard(initMutex);
+    
+    if (!hasProvider) {
+        return 0;
+    }
+    
+    std::shared_ptr<trace::TracerProvider> none;
+    trace::Provider::SetTracerProvider(none);
+    
+    hasProvider = false;
+    currentConfig = TracerConfig{};
+    return 0;
+}
 
 static int get_tracer(lua_State *L)
 {
@@ -314,12 +470,14 @@ static int get_tracer(lua_State *L)
         init_tracer_provider();
     }
     const char *name = lua_tostring(L, 1);
-    if (name == nullptr) {
+    const char *version = lua_tostring(L, 2);
+    const char *url = lua_tostring(L, 3);
+    if (name == nullptr || version == nullptr || url == nullptr) {
         luaL_error(L, "%s: invalid parameter, get tracer failed", __FUNCTION__);
     }
 
-    auto provider = opentelemetry::trace::Provider::GetTracerProvider();
-    auto tracer = provider->GetTracer(name, string_view(""), string_view(""));
+    auto provider = trace::Provider::GetTracerProvider();
+    auto tracer = provider->GetTracer(name, version, url);
     void* mem = lua_newuserdata(L, sizeof(LuaTracer));
     LuaTracer* udata = new (mem) LuaTracer();
     udata->tracer = tracer;
@@ -327,6 +485,116 @@ static int get_tracer(lua_State *L)
     lua_setmetatable(L, -2);
 
     return 1;
+}
+
+// 解析 parent 字段
+static void parse_parent(lua_State *L, StartSpanOptions &options) {
+    lua_getfield(L, 4, "parent");
+    if (!lua_isnil(L, -1)) {
+        SpanContext parent_ctx = restore_context(L, -1);
+        if (parent_ctx.IsValid()) {
+            options.parent = parent_ctx;
+        }
+    }
+    lua_pop(L, 1);
+}
+
+// 解析 kind 字段
+static void parse_kind(lua_State *L, StartSpanOptions &options) {
+    // 静态哈希表，用于快速查找span kind字符串对应的枚举值
+    static const std::unordered_map<std::string, SpanKind> kind_map = {
+        {"Server", SpanKind::kServer},
+        {"Client", SpanKind::kClient},
+        {"Producer", SpanKind::kProducer},
+        {"Consumer", SpanKind::kConsumer},
+        {"Internal", SpanKind::kInternal}
+    };
+    
+    lua_getfield(L, 4, "kind");
+    if (!lua_isnil(L, -1)) {
+        if (!lua_isstring(L, -1)) {
+            luaL_error(L, "%s: kind must be a string", __FUNCTION__);
+        }
+        
+        const char* kind_str = lua_tostring(L, -1);
+        auto it = kind_map.find(kind_str);
+        if (it != kind_map.end()) {
+            options.kind = it->second;
+        } else {
+            luaL_error(L, "%s: invalid span kind value: %s", __FUNCTION__, kind_str);
+        }
+    } else {
+        options.kind = SpanKind::kInternal;
+    }
+    lua_pop(L, 1);
+}
+
+// 解析 force_sample 字段
+static bool parse_force_sample(lua_State *L, AttributeMap &attributes, const char* span_name) {
+    bool force_sample = false;
+    lua_getfield(L, 4, "force_sample");
+    if (!lua_isnil(L, -1)) {
+        if (!lua_isboolean(L, -1)) {
+            luaL_error(L, "%s: force_sample must be boolean", __FUNCTION__);
+        }
+        
+        bool force_sample = lua_toboolean(L, -1);
+        if (force_sample) {
+            // 在这里进行缓存机制判断
+            auto now = std::chrono::steady_clock::now();
+            std::string span_name_str(span_name);
+            auto it = force_sample_map_cache.find(span_name_str);
+            if (it == force_sample_map_cache.end() ||
+                std::chrono::duration_cast<std::chrono::seconds>(now - it->second).count() > 300) {
+                force_sample_map_cache[span_name_str] = now;
+                // 当force_sample为true且通过缓存检查时，设置span.ratio为1
+                attributes["otel.dynamic.ratio"] = 1.0;
+                force_sample = true;
+            }
+        }
+    }
+    lua_pop(L, 1);
+    return force_sample;
+}
+
+// 解析 ratio 字段
+static void parse_ratio(lua_State *L, AttributeMap &attributes) {
+    lua_getfield(L, 4, "dynamic_ratio");
+    if (!lua_isnil(L, -1)) {
+        if (!lua_isnumber(L, -1)) {
+            luaL_error(L, "%s: dynamic_ratio must be number", __FUNCTION__);
+        }
+        
+        double dynamic_ratio = lua_tonumber(L, -1);
+        attributes["otel.dynamic.ratio"] = dynamic_ratio;
+    }
+    lua_pop(L, 1);
+
+    lua_getfield(L, 4, "specified_ratio");
+    if (!lua_isnil(L, -1)) {
+        if (!lua_isnumber(L, -1)) {
+            luaL_error(L, "%s: specified_ratio must be number", __FUNCTION__);
+        }
+        double specified_ratio = lua_tonumber(L, -1);
+        attributes["otel.specified.ratio"] = specified_ratio;
+    }
+    lua_pop(L, 1);
+}
+
+// options格式 {parent = parent_ctx, kind = 'Server', ratio = 0.5, force_sample = true}
+static void parse_options(lua_State *L, StartSpanOptions &options, AttributeMap &attributes, const char* span_name) 
+{
+    if (!lua_istable(L, 4)) {
+        options.kind = SpanKind::kInternal;
+        return;
+    }
+    
+    parse_parent(L, options);
+    parse_kind(L, options);
+    bool force_sample = parse_force_sample(L, attributes, span_name);
+    if (!force_sample) {
+        parse_ratio(L, attributes);
+    }
 }
 
 static int start_span(lua_State *L)
@@ -340,13 +608,8 @@ static int start_span(lua_State *L)
     AttributeMap attributes;
     Utils::get_attributes(L, attributes, 3);
 
-    opentelemetry::trace::StartSpanOptions options;
-    if (lua_istable(L, 4)) {
-        SpanContext ctx = restore_context(L, 4);
-        if (ctx.IsValid()) {
-            options.parent = ctx;
-        }
-    }
+    trace::StartSpanOptions options;
+    parse_options(L, options, attributes, name);
 
     auto span = lua_tracer->tracer->StartSpan(name, attributes, options);
     void* mem = lua_newuserdata(L, sizeof(LuaSpan));
@@ -472,6 +735,8 @@ static int end(lua_State *L)
 static const luaL_Reg lmetry[] = {
     {"get_tracer", LTracer::get_tracer},
     {"flush", LTracer::flush},
+    {"init", LTracer::l_init_tracer_provider},
+    {"deinit", LTracer::l_deinit_tracer_provider},
     {NULL, NULL}
 };
 
@@ -480,6 +745,7 @@ static const luaL_Reg lmetry[] = {
 static const luaL_Reg lmetry[] = {
     {"get_tracer", LTracer::get_tracer},
     {"init", LTracer::l_init_tracer_provider},
+    {"deinit", LTracer::l_deinit_tracer_provider},
     {NULL, NULL}
 };
 

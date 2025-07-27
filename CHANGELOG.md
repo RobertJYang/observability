@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.6] - 2025-8-18
+- 支持跟踪策略可配置，实现跟踪采集和上报能力增强
+
 ## [1.90.5] - 2025-8-16
 - 支持度量指标使能和统一管理
 

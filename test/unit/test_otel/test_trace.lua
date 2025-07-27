@@ -16,8 +16,9 @@ local dump_file = './span_test.txt'
 TestTrace = {}
 
 function TestTrace:setup()
-    self.tracer = trace.get_tracer("test_trace")
-    self.span = self.tracer:start_span("test_span", {component = "observability", service_id = 123}, {})
+    self.tracer = self.tracer or trace.get_tracer("test_trace", "1.0.0", "")
+    self.span = self.span or self.tracer:start_span("test_span", 
+    {component = "observability", service_id = 123}, {force_sample = true})
     self.span:add_event("start test", {})
 end
 
@@ -35,7 +36,7 @@ function TestTrace:test_get_context()
 end
 
 function TestTrace:test_set_attribute()
-    local span = self.tracer:start_span("test_set_attribute", {}, {})
+    local span = self.tracer:start_span("test_set_attribute", {}, {force_sample = true})
     lu.assertEquals(span:is_recording(), true)
     span:set_attribute("method", "test_set_attribute")
     span:set_attribute("opcode", 1)
@@ -61,7 +62,7 @@ function TestTrace:test_set_attribute()
 end
 
 function TestTrace:test_add_event()
-    local span = self.tracer:start_span("test_add_event", {method = "test_add_event"}, {})
+    local span = self.tracer:start_span("test_add_event", {method = "test_add_event"}, {force_sample = true})
     lu.assertEquals(span:is_recording(), true)
 
     span:add_event("testing add event")
@@ -92,7 +93,7 @@ function TestTrace:test_add_event()
 end
 
 function TestTrace:test_add_link()
-    local span = self.tracer:start_span("test_add_link", {method = "test_add_link"}, {})
+    local span = self.tracer:start_span("test_add_link", {method = "test_add_link"}, {force_sample = true})
     lu.assertEquals(span:is_recording(), true)
     local spancontext = self.span:get_context()
     span:add_link(spancontext)
@@ -119,7 +120,8 @@ function TestTrace:test_add_link()
 end
 
 function TestTrace:test_set_status()
-    local span = self.tracer:start_span("test_set_status", {method = "test_set_status"}, {})
+    local span = self.tracer:start_span("test_set_status", 
+    {method = "test_set_status"}, {force_sample = true})
     lu.assertEquals(span:is_recording(), true)
 
     span:set_status("ok", "test set status ok")
@@ -151,11 +153,12 @@ function TestTrace:test_start_child_span()
     local parent_ctx = {
         trace_id = "00000000000000000000000000000001",
         span_id = "0000000000000001",
-        trace_flags = 0,
+        trace_flags = 1,
         trace_state = "",
         is_remote = false
     }
-    local span = self.tracer:start_span("test_child_span", {method = "test_child_span"}, parent_ctx)
+    local span = self.tracer:start_span("test_child_span", 
+    {method = "test_child_span"}, {parent = parent_ctx})
     lu.assertEquals(span:is_recording(), true)
 
     span:set_status("ok", "set child span status ok")
@@ -163,7 +166,7 @@ function TestTrace:test_start_child_span()
     span:set_attribute("method", "test_start_child_span")
 
     lu.assertErrorMsgContains("invalid parameter, start span failed", function()
-        self.tracer:start_span({}, {method = "test_child_span"}, parent_ctx)
+        self.tracer:start_span({}, {method = "test_child_span"}, {parent = parent_ctx})
     end)
 
     span:finish()
@@ -193,7 +196,7 @@ function TestTrace:test_spancontext_trace_id()
         is_remote = false
     }
     lu.assertErrorMsgContains("invalid trace id", function()
-        self.tracer:start_span("test_spancontext_trace_id", {}, error_trace_id_type_ctx)
+        self.tracer:start_span("test_spancontext_trace_id", {}, {parent = error_trace_id_type_ctx})
     end)
 
     local error_trace_id_ctx = {
@@ -204,7 +207,7 @@ function TestTrace:test_spancontext_trace_id()
         is_remote = false
     }
     lu.assertErrorMsgContains("invalid trace id", function()
-        self.tracer:start_span("test_spancontext_trace_id", {}, error_trace_id_ctx)
+        self.tracer:start_span("test_spancontext_trace_id", {}, {parent = error_trace_id_ctx})
     end)
 end
 
@@ -217,7 +220,7 @@ function TestTrace:test_spancontext_span_id()
         is_remote = false
     }
     lu.assertErrorMsgContains("invalid span id", function()
-        self.tracer:start_span("test_spancontext_span_id", {}, error_span_id_type_ctx)
+        self.tracer:start_span("test_spancontext_span_id", {}, {parent = error_span_id_type_ctx})
     end)
 
     local error_span_id_ctx = {
@@ -228,7 +231,7 @@ function TestTrace:test_spancontext_span_id()
         is_remote = false
     }
     lu.assertErrorMsgContains("invalid span id", function()
-        self.tracer:start_span("test_spancontext_span_id", {}, error_span_id_ctx)
+        self.tracer:start_span("test_spancontext_span_id", {}, {parent = error_span_id_ctx})
     end)
 end
 
@@ -241,7 +244,7 @@ function TestTrace:test_spancontext_trace_flags()
         is_remote = false
     }
     lu.assertErrorMsgContains("invalid trace flags", function()
-        self.tracer:start_span("test_spancontext_trace_flags", {}, error_trace_flags_type_ctx)
+        self.tracer:start_span("test_spancontext_trace_flags", {}, {parent = error_trace_flags_type_ctx})
     end)
 end
 
@@ -254,6 +257,55 @@ function TestTrace:test_spancontext_trace_state()
         is_remote = false
     }
     lu.assertErrorMsgContains("invalid trace state", function()
-        self.tracer:start_span("test_spancontext_trace_state", {}, error_trace_state_ctx)
+        self.tracer:start_span("test_spancontext_trace_state", {}, {parent = error_trace_state_ctx})
     end)
 end
+
+function TestTrace:test_sampling_ratio()
+    -- 测试不同采样率
+    local span1 = self.tracer:start_span("test_ratio_0", {}, {specified_ratio = 0.0, kind = "Server"})
+    local span2 = self.tracer:start_span("test_ratio_1", {}, {specified_ratio = 1.0, kind = "Server"})
+    local span3
+    for i = 1, 10 do
+        span3 = span3 or self.tracer:start_span("test_ratio_0_5", {}, {specified_ratio = 0.5, kind = "Server"})
+    end
+    local span4 = self.tracer:start_span("test_ratio_1", {}, {specified_ratio = 1.0, kind = "Internal"})
+    
+    -- 验证采样结果
+    lu.assertNotIsNil(span1)
+    lu.assertIsFalse(span1:is_recording())
+    lu.assertNotIsNil(span2)
+    lu.assertNotIsNil(span3)
+    lu.assertNotIsNil(span4)
+    lu.assertIsFalse(span4:is_recording())
+    span2:finish()
+    span3:finish()
+end
+
+function TestTrace:test_span_kind()
+    local span_kinds = {"Server", "Client", "Producer", "Consumer", "Internal"}
+    
+    for _, kind in ipairs(span_kinds) do
+        local span = self.tracer:start_span("test_" .. kind, {}, {kind = kind, force_sample = true})
+        lu.assertNotIsNil(span)
+        span:finish()
+    end
+    
+    -- 测试无效的 span kind
+    lu.assertErrorMsgContains("invalid span kind value", function()
+        self.tracer:start_span("test_invalid_kind", {}, {kind = "Invalid", force_sample = true})
+    end)
+end
+
+function TestTrace:test_invalid_ratio_type()
+    lu.assertErrorMsgContains("specified_ratio must be number", function()
+        self.tracer:start_span("test_invalid_ratio", {}, {specified_ratio = "not_a_number"})
+    end)
+end
+
+function TestTrace:test_invalid_force_sample_type()
+    lu.assertErrorMsgContains("force_sample must be boolean", function()
+        self.tracer:start_span("test_invalid_force_sample", {}, {force_sample = "not_a_bool"})
+    end)
+end
+
