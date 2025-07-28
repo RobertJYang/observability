@@ -20,6 +20,9 @@ local observability_service_class_types = require 'class.types.ObservabilityServ
 local observability_service_intf_types = require 'observability.json_types.ObservabilityService'
 local properties_intf_types = require 'observability.json_types.Properties'
 local receiver_intf_types = require 'observability.json_types.Receiver'
+local observability_service_traces_intf_types = require 'observability.json_types.ObservabilityServiceTraces'
+local observability_service_metrics_intf_types = require 'observability.json_types.ObservabilityServiceMetrics'
+local observability_service_logs_intf_types = require 'observability.json_types.ObservabilityServiceLogs'
 
 local ObservabilityService = {
     ['table_name'] = 't_observability',
@@ -287,11 +290,305 @@ local Receivers = {
     })
 }
 
+local Traces = {
+    ['mdb_prop_configs'] = {
+        ['bmc.kepler.ObservabilityService.Traces'] = {},
+        ['bmc.kepler.Object.Properties'] = {
+            ['ClassName'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['description'] = '对象类名',
+                ['validator'] = properties_intf_types.ClassName
+            },
+            ['ObjectName'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['description'] = '对象名',
+                ['validator'] = properties_intf_types.ObjectName
+            },
+            ['ObjectIdentifier'] = {
+                ['baseType'] = 'Struct',
+                ['$ref'] = '#/defs/StructIdentifier',
+                ['readOnly'] = true,
+                ['description'] = '对象标志符',
+                ['validator'] = properties_intf_types.ObjectIdentifier
+            }
+        }
+    },
+    ['mdb_method_configs'] = {
+        ['bmc.kepler.ObservabilityService.Traces'] = {
+            ['GetConfigurations'] = {
+                ['req'] = {},
+                ['rsp'] = {{['baseType'] = 'Dictionary', ['$ref'] = '#/defs/ConfigData', ['param'] = 'Configurations'}},
+                ['description'] = '获取跟踪策略配置',
+                ['privilege'] = {'ReadOnly'}
+            },
+            ['SetConfigurations'] = {
+                ['req'] = {{['baseType'] = 'Dictionary', ['$ref'] = '#/defs/ConfigData', ['param'] = 'Configurations'}},
+                ['rsp'] = {},
+                ['description'] = '设置跟踪策略配置',
+                ['privilege'] = {'DiagnoseMgmt'}
+            }
+        },
+        ['bmc.kepler.Object.Properties'] = {
+            ['GetOptions'] = {
+                ['req'] = {
+                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
+                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
+                },
+                ['rsp'] = {
+                    {
+                        ['baseType'] = 'Struct',
+                        ['$ref'] = '#/defs/Options',
+                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
+                        ['param'] = 'Options'
+                    }
+                },
+                ['description'] = '按接口名和属性名查询属性的能力选项'
+            },
+            ['GetPropertiesByOptions'] = {
+                ['req'] = {
+                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
+                        ['baseType'] = 'Struct',
+                        ['$ref'] = '#/defs/Options',
+                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
+                        ['param'] = 'Options'
+                    }
+                },
+                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
+                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
+            }
+        }
+    },
+    ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/ObservabilityService/Traces'),
+    ['new_mdb_objects'] = mdb.new_objects_builder({
+        ['bmc.kepler.ObservabilityService.Traces'] = {
+            ['property_defaults'] = {},
+            ['privileges'] = {
+                ['methods'] = {
+                    ['GetConfigurations'] = privilege.ReadOnly,
+                    ['SetConfigurations'] = privilege.DiagnoseMgmt
+                }
+            },
+            ['interface_types'] = observability_service_traces_intf_types
+        },
+        ['bmc.kepler.Object.Properties'] = {
+            ['property_defaults'] = {
+                ['ClassName'] = properties_intf_types.ClassName.default[1],
+                ['ObjectName'] = properties_intf_types.ObjectName.default[1],
+                ['ObjectIdentifier'] = properties_intf_types.ObjectIdentifier.default[1]
+            },
+            ['interface_types'] = properties_intf_types
+        }
+    })
+}
+
+local Metrics = {
+    ['mdb_prop_configs'] = {
+        ['bmc.kepler.ObservabilityService.Metrics'] = {
+            ['SupportedMetrics'] = {
+                ['baseType'] = 'String[]',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['description'] = '当前版本支持的度量指标',
+                ['privilege'] = {['read'] = {'ReadOnly'}},
+                ['validator'] = observability_service_metrics_intf_types.SupportedMetrics
+            }
+        },
+        ['bmc.kepler.Object.Properties'] = {
+            ['ClassName'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['description'] = '对象类名',
+                ['validator'] = properties_intf_types.ClassName
+            },
+            ['ObjectName'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['description'] = '对象名',
+                ['validator'] = properties_intf_types.ObjectName
+            },
+            ['ObjectIdentifier'] = {
+                ['baseType'] = 'Struct',
+                ['$ref'] = '#/defs/StructIdentifier',
+                ['readOnly'] = true,
+                ['description'] = '对象标志符',
+                ['validator'] = properties_intf_types.ObjectIdentifier
+            }
+        }
+    },
+    ['mdb_method_configs'] = {
+        ['bmc.kepler.ObservabilityService.Metrics'] = {
+            ['GetConfigurations'] = {
+                ['req'] = {},
+                ['rsp'] = {{['baseType'] = 'Dictionary', ['$ref'] = '#/defs/ConfigData', ['param'] = 'Configurations'}},
+                ['description'] = '获取度量指标策略配置',
+                ['privilege'] = {'ReadOnly'}
+            },
+            ['SetConfigurations'] = {
+                ['req'] = {{['baseType'] = 'Dictionary', ['$ref'] = '#/defs/ConfigData', ['param'] = 'Configurations'}},
+                ['rsp'] = {},
+                ['description'] = '设置度量指标策略配置',
+                ['privilege'] = {'DiagnoseMgmt'}
+            }
+        },
+        ['bmc.kepler.Object.Properties'] = {
+            ['GetOptions'] = {
+                ['req'] = {
+                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
+                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
+                },
+                ['rsp'] = {
+                    {
+                        ['baseType'] = 'Struct',
+                        ['$ref'] = '#/defs/Options',
+                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
+                        ['param'] = 'Options'
+                    }
+                },
+                ['description'] = '按接口名和属性名查询属性的能力选项'
+            },
+            ['GetPropertiesByOptions'] = {
+                ['req'] = {
+                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
+                        ['baseType'] = 'Struct',
+                        ['$ref'] = '#/defs/Options',
+                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
+                        ['param'] = 'Options'
+                    }
+                },
+                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
+                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
+            }
+        }
+    },
+    ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/ObservabilityService/Metrics'),
+    ['new_mdb_objects'] = mdb.new_objects_builder({
+        ['bmc.kepler.ObservabilityService.Metrics'] = {
+            ['property_defaults'] = {
+                ['SupportedMetrics'] = observability_service_metrics_intf_types.SupportedMetrics.default[1]
+            },
+            ['privileges'] = {
+                ['props'] = {['SupportedMetrics'] = {['read'] = privilege.ReadOnly}},
+                ['methods'] = {
+                    ['GetConfigurations'] = privilege.ReadOnly,
+                    ['SetConfigurations'] = privilege.DiagnoseMgmt
+                }
+            },
+            ['interface_types'] = observability_service_metrics_intf_types
+        },
+        ['bmc.kepler.Object.Properties'] = {
+            ['property_defaults'] = {
+                ['ClassName'] = properties_intf_types.ClassName.default[1],
+                ['ObjectName'] = properties_intf_types.ObjectName.default[1],
+                ['ObjectIdentifier'] = properties_intf_types.ObjectIdentifier.default[1]
+            },
+            ['interface_types'] = properties_intf_types
+        }
+    })
+}
+
+local Logs = {
+    ['mdb_prop_configs'] = {
+        ['bmc.kepler.ObservabilityService.Logs'] = {},
+        ['bmc.kepler.Object.Properties'] = {
+            ['ClassName'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['description'] = '对象类名',
+                ['validator'] = properties_intf_types.ClassName
+            },
+            ['ObjectName'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['description'] = '对象名',
+                ['validator'] = properties_intf_types.ObjectName
+            },
+            ['ObjectIdentifier'] = {
+                ['baseType'] = 'Struct',
+                ['$ref'] = '#/defs/StructIdentifier',
+                ['readOnly'] = true,
+                ['description'] = '对象标志符',
+                ['validator'] = properties_intf_types.ObjectIdentifier
+            }
+        }
+    },
+    ['mdb_method_configs'] = {
+        ['bmc.kepler.ObservabilityService.Logs'] = {
+            ['GetConfigurations'] = {
+                ['req'] = {},
+                ['rsp'] = {{['baseType'] = 'Dictionary', ['$ref'] = '#/defs/ConfigData', ['param'] = 'Configurations'}},
+                ['description'] = '获取日志收集策略配置',
+                ['privilege'] = {'ReadOnly'}
+            },
+            ['SetConfigurations'] = {
+                ['req'] = {{['baseType'] = 'Dictionary', ['$ref'] = '#/defs/ConfigData', ['param'] = 'Configurations'}},
+                ['rsp'] = {},
+                ['description'] = '设置日志收集策略配置',
+                ['privilege'] = {'DiagnoseMgmt'}
+            }
+        },
+        ['bmc.kepler.Object.Properties'] = {
+            ['GetOptions'] = {
+                ['req'] = {
+                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
+                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
+                },
+                ['rsp'] = {
+                    {
+                        ['baseType'] = 'Struct',
+                        ['$ref'] = '#/defs/Options',
+                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
+                        ['param'] = 'Options'
+                    }
+                },
+                ['description'] = '按接口名和属性名查询属性的能力选项'
+            },
+            ['GetPropertiesByOptions'] = {
+                ['req'] = {
+                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
+                        ['baseType'] = 'Struct',
+                        ['$ref'] = '#/defs/Options',
+                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
+                        ['param'] = 'Options'
+                    }
+                },
+                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
+                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
+            }
+        }
+    },
+    ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/ObservabilityService/Logs'),
+    ['new_mdb_objects'] = mdb.new_objects_builder({
+        ['bmc.kepler.ObservabilityService.Logs'] = {
+            ['property_defaults'] = {},
+            ['privileges'] = {
+                ['methods'] = {
+                    ['GetConfigurations'] = privilege.ReadOnly,
+                    ['SetConfigurations'] = privilege.DiagnoseMgmt
+                }
+            },
+            ['interface_types'] = observability_service_logs_intf_types
+        },
+        ['bmc.kepler.Object.Properties'] = {
+            ['property_defaults'] = {
+                ['ClassName'] = properties_intf_types.ClassName.default[1],
+                ['ObjectName'] = properties_intf_types.ObjectName.default[1],
+                ['ObjectIdentifier'] = properties_intf_types.ObjectIdentifier.default[1]
+            },
+            ['interface_types'] = properties_intf_types
+        }
+    })
+}
+
 local M = {}
 
 function M.init(bus)
     class('ObservabilityService', ObservabilityService):set_bus(bus)
     class('Receivers', Receivers):set_bus(bus)
+    class('Traces', Traces):set_bus(bus)
+    class('Metrics', Metrics):set_bus(bus)
+    class('Logs', Logs):set_bus(bus)
 end
 
 -- The callback needs to be registered during app initialization
@@ -333,6 +630,120 @@ end
 -- The callback needs to be registered during app initialization
 function M.ImplReceiversPropertiesGetPropertiesByOptions(cb)
     class('Receivers')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
+        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
+        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplTracesObservabilityServiceTracesGetConfigurations(cb)
+    class('Traces')['bmc.kepler.ObservabilityService.Traces'].GetConfigurations = function(obj, ctx, ...)
+        local req = observability_service_traces_intf_types.GetConfigurationsReq.new(...):validate(nil, nil, true)
+        local rsp =
+            observability_service_traces_intf_types.GetConfigurationsRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplTracesObservabilityServiceTracesSetConfigurations(cb)
+    class('Traces')['bmc.kepler.ObservabilityService.Traces'].SetConfigurations = function(obj, ctx, ...)
+        local req = observability_service_traces_intf_types.SetConfigurationsReq.new(...):validate(nil, nil, true)
+        local rsp =
+            observability_service_traces_intf_types.SetConfigurationsRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplTracesPropertiesGetOptions(cb)
+    class('Traces')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
+        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
+        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplTracesPropertiesGetPropertiesByOptions(cb)
+    class('Traces')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
+        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
+        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplMetricsObservabilityServiceMetricsGetConfigurations(cb)
+    class('Metrics')['bmc.kepler.ObservabilityService.Metrics'].GetConfigurations = function(obj, ctx, ...)
+        local req = observability_service_metrics_intf_types.GetConfigurationsReq.new(...):validate(nil, nil, true)
+        local rsp =
+            observability_service_metrics_intf_types.GetConfigurationsRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplMetricsObservabilityServiceMetricsSetConfigurations(cb)
+    class('Metrics')['bmc.kepler.ObservabilityService.Metrics'].SetConfigurations = function(obj, ctx, ...)
+        local req = observability_service_metrics_intf_types.SetConfigurationsReq.new(...):validate(nil, nil, true)
+        local rsp =
+            observability_service_metrics_intf_types.SetConfigurationsRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplMetricsPropertiesGetOptions(cb)
+    class('Metrics')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
+        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
+        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplMetricsPropertiesGetPropertiesByOptions(cb)
+    class('Metrics')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
+        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
+        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplLogsObservabilityServiceLogsGetConfigurations(cb)
+    class('Logs')['bmc.kepler.ObservabilityService.Logs'].GetConfigurations = function(obj, ctx, ...)
+        local req = observability_service_logs_intf_types.GetConfigurationsReq.new(...):validate(nil, nil, true)
+        local rsp =
+            observability_service_logs_intf_types.GetConfigurationsRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplLogsObservabilityServiceLogsSetConfigurations(cb)
+    class('Logs')['bmc.kepler.ObservabilityService.Logs'].SetConfigurations = function(obj, ctx, ...)
+        local req = observability_service_logs_intf_types.SetConfigurationsReq.new(...):validate(nil, nil, true)
+        local rsp =
+            observability_service_logs_intf_types.SetConfigurationsRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplLogsPropertiesGetOptions(cb)
+    class('Logs')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
+        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
+        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplLogsPropertiesGetPropertiesByOptions(cb)
+    class('Logs')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
         local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
         local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)

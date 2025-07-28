@@ -24,6 +24,9 @@ local foreach_non_virtual_interface_objects = mdb_service.foreach_non_virtual_in
 local CertificateService = require 'observability.json_types.CertificateService'
 local Certificate = require 'observability.json_types.Certificate'
 local Observability = require 'observability.json_types.Observability'
+local ObservabilityTraces = require 'observability.json_types.ObservabilityTraces'
+local ObservabilityMetrics = require 'observability.json_types.ObservabilityMetrics'
+local ObservabilityLogs = require 'observability.json_types.ObservabilityLogs'
 local Board = require 'observability.json_types.Board'
 local Product = require 'observability.json_types.Product'
 local Assembly = require 'observability.json_types.Assembly'
@@ -117,6 +120,54 @@ function observability_client:OnObservabilityInterfacesRemoved(cb)
     local path_namespace = '/bmc/kepler/Dashboard'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
         cb, 'bmc.kepler.Dashboard.Observability')
+end
+
+function observability_client:GetDashboardObservabilityTracesObject()
+    return mdb.try_get_object(self:get_bus(), '/bmc/kepler/Dashboard', 'bmc.kepler.Dashboard.Observability.Traces')
+end
+
+function observability_client:OnObservabilityTracesInterfacesAdded(cb)
+    local path_namespace = '/bmc/kepler/Dashboard'
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), path_namespace, cb,
+        'bmc.kepler.Dashboard.Observability.Traces')
+end
+
+function observability_client:OnObservabilityTracesInterfacesRemoved(cb)
+    local path_namespace = '/bmc/kepler/Dashboard'
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
+        cb, 'bmc.kepler.Dashboard.Observability.Traces')
+end
+
+function observability_client:GetDashboardObservabilityMetricsObject()
+    return mdb.try_get_object(self:get_bus(), '/bmc/kepler/Dashboard', 'bmc.kepler.Dashboard.Observability.Metrics')
+end
+
+function observability_client:OnObservabilityMetricsInterfacesAdded(cb)
+    local path_namespace = '/bmc/kepler/Dashboard'
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), path_namespace, cb,
+        'bmc.kepler.Dashboard.Observability.Metrics')
+end
+
+function observability_client:OnObservabilityMetricsInterfacesRemoved(cb)
+    local path_namespace = '/bmc/kepler/Dashboard'
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
+        cb, 'bmc.kepler.Dashboard.Observability.Metrics')
+end
+
+function observability_client:GetDashboardObservabilityLogsObject()
+    return mdb.try_get_object(self:get_bus(), '/bmc/kepler/Dashboard', 'bmc.kepler.Dashboard.Observability.Logs')
+end
+
+function observability_client:OnObservabilityLogsInterfacesAdded(cb)
+    local path_namespace = '/bmc/kepler/Dashboard'
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), path_namespace, cb,
+        'bmc.kepler.Dashboard.Observability.Logs')
+end
+
+function observability_client:OnObservabilityLogsInterfacesRemoved(cb)
+    local path_namespace = '/bmc/kepler/Dashboard'
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
+        cb, 'bmc.kepler.Dashboard.Observability.Logs')
 end
 
 function observability_client:OnBoardPropertiesChanged(cb)

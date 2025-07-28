@@ -25,6 +25,12 @@ local test_common = require 'test_common.utils'
 local vos = require 'utils.vos'
 local defs = require 'public.defs'
 
+local ctx = {
+    Interface = 'observability',
+    ClientAddr = '127.0.0.1',
+    UserName = 'Administrator'
+}
+
 local function prepare_test_data()
     local test_data_dir = skynet.getenv('TEST_DATA_DIR')
     os.execute('mkdir -p ' .. test_data_dir)
@@ -145,6 +151,124 @@ local function test_identity_prop_change(bus)
     assert(ok)
 end
 
+local function test_get_config(bus)
+    local ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Traces',
+            'bmc.kepler.ObservabilityService.Traces', 'GetConfigurations', 'a{ss}', ctx, 0)
+    end)
+    assert(ok)
+
+    ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Metrics',
+            'bmc.kepler.ObservabilityService.Metrics', 'GetConfigurations', 'a{ss}', ctx, 0)
+    end)
+    assert(ok)
+
+    ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Logs',
+            'bmc.kepler.ObservabilityService.Logs', 'GetConfigurations', 'a{ss}', ctx, 0)
+    end)
+    assert(ok)
+end
+
+local function test_set_traces_config(bus)
+    -- 设置正常参数
+    local traces_config = {
+        SamplingRate = "0.15",
+        SamplingPolicy = "Fixed",
+        SamplingLevel = "Component",
+        ExportIntervalSeconds = "30"
+    }
+    local ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Traces',
+            'bmc.kepler.ObservabilityService.Traces', 'SetConfigurations', 'a{ss}a{ss}', ctx, traces_config)
+    end)
+    assert(ok)
+
+    traces_config.SamplingPolicy = "Adaptive"
+    traces_config.SamplingLevel = "Function"
+    ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Traces',
+            'bmc.kepler.ObservabilityService.Traces', 'SetConfigurations', 'a{ss}a{ss}', ctx, traces_config)
+    end)
+    assert(ok)
+
+    -- 设置异常参数
+    traces_config = {
+        SamplingRate = "1.5",
+        SamplingPolicy = "TestProbability",
+        SamplingLevel = "TestLevel",
+        ExportIntervalSeconds = "100"
+    }
+    ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Traces',
+            'bmc.kepler.ObservabilityService.Traces', 'SetConfigurations', 'a{ss}a{ss}', ctx, traces_config)
+    end)
+    assert(ok)
+
+    traces_config.SamplingRate = "0.1111111"
+    ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Traces',
+            'bmc.kepler.ObservabilityService.Traces', 'SetConfigurations', 'a{ss}a{ss}', ctx, traces_config)
+    end)
+    assert(ok)
+end
+
+local function test_set_metrics_config(bus)
+    -- 设置正常参数
+    local metrics_config = {
+        ExportIntervalSeconds = "500",
+        ActivatedMetrics = "bmc.hw.chip.accessor"
+    }
+    local ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Metrics',
+            'bmc.kepler.ObservabilityService.Metrics', 'SetConfigurations', 'a{ss}a{ss}', ctx, metrics_config)
+    end)
+    assert(ok)
+
+    -- 设置异常参数
+    metrics_config = {
+        ExportIntervalSeconds = "3601",
+        ActivatedMetrics = "bmc.hw.test.accessor"
+    }
+    ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Metrics',
+            'bmc.kepler.ObservabilityService.Metrics', 'SetConfigurations', 'a{ss}a{ss}', ctx, metrics_config)
+    end)
+    assert(not ok)
+end
+
+local function test_set_logs_config(bus)
+    -- 设置正常参数
+    local logs_config = {
+        Enabled = "true",
+        ExportIntervalSeconds = "30"
+    }
+    local ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Logs',
+            'bmc.kepler.ObservabilityService.Logs', 'SetConfigurations', 'a{ss}a{ss}', ctx, logs_config)
+    end)
+    assert(ok)
+
+    -- 设置异常参数
+    logs_config = {
+        Enabled = "false",
+        ExportIntervalSeconds = "100"
+    }
+    ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Logs',
+            'bmc.kepler.ObservabilityService.Logs', 'SetConfigurations', 'a{ss}a{ss}', ctx, logs_config)
+    end)
+    assert(ok)
+end
+
+local function test_export_policy_config(bus)
+    test_get_config(bus)
+    test_set_traces_config(bus)
+    test_set_metrics_config(bus)
+    test_set_logs_config(bus)
+end
+
 local function test_observability()
     skynet.sleep(20)
     log:info('================ test start ================')
@@ -153,6 +277,7 @@ local function test_observability()
     test_attribute_set(bus)
     test_method(bus)
     test_identity_prop_change(bus)
+    test_export_policy_config(bus)
     log:info('================ test complete ================')
 end
 
