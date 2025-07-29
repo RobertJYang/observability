@@ -22,6 +22,7 @@ local SEVERITY_ERROR = 17
 local SEVERITY_FATAL = 21
 
 function TestLogs:setupClass()
+    otel_logs.init_logger_provider()
     self.logger = otel_logs.create_otel_logger('test_app')
 end
 

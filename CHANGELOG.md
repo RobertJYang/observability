@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.2] - 2025-7-29
+- 支持提供直方图能力
+- 支持提供日志，指标上报周期可配置
+
 ## [1.90.1] - 2025-7-27
 - 支持跟踪、指标、日志采集及上报策略配置
 
