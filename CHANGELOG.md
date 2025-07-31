@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.3] - 2025-7-31
+- 修改上报策略配置时记录异常操作日志问题
+
 ## [1.90.2] - 2025-7-29
 - 支持提供直方图能力
 - 支持提供日志，指标上报周期可配置

@@ -290,7 +290,7 @@ function module:set_traces_config(config)
         return
     end
 
-    if config.SamplingRate then
+    if config.SamplingRate and config.SamplingRate ~= 'nil' then
         set_sampling_rate(traces_obj, config.SamplingRate)
     end
 
@@ -302,7 +302,7 @@ function module:set_traces_config(config)
         set_sampling_level(traces_obj, config.SamplingLevel)
     end
 
-    if config.ExportIntervalSeconds then
+    if config.ExportIntervalSeconds and config.ExportIntervalSeconds ~= 'nil' then
         set_traces_export_interval(traces_obj, config.ExportIntervalSeconds)
     end
 end
@@ -328,11 +328,11 @@ function module:set_metrics_config(config)
         return
     end
 
-    if config.ExportIntervalSeconds then
+    if config.ExportIntervalSeconds and config.ExportIntervalSeconds ~= 'nil' then
         set_metrics_export_interval(metrics_obj, config.ExportIntervalSeconds)
     end
 
-    if config.ActivatedMetrics then
+    if config.ActivatedMetrics and config.ActivatedMetrics ~= 'nil' then
         set_activated_metrics(metrics_obj, config.ActivatedMetrics)
     end
 end
@@ -358,11 +358,11 @@ function module:set_logs_config(config)
         return
     end
 
-    if config.Enabled then
+    if config.Enabled and config.Enabled ~= 'nil' then
         set_logs_enabled(logs_obj, config.Enabled)
     end
 
-    if config.ExportIntervalSeconds then
+    if config.ExportIntervalSeconds and config.ExportIntervalSeconds ~= 'nil' then
         set_logs_export_interval(logs_obj, config.ExportIntervalSeconds)
     end
 end
