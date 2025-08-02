@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.4] - 2025-8-1
+- 优化设置日志收集使能的操作日志内容
+
 ## [1.90.3] - 2025-7-31
 - 修改上报策略配置时记录异常操作日志问题
 

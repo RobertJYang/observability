@@ -236,12 +236,12 @@ local function set_logs_enabled(logs_obj, data)
     if enabled ~= logs_obj.Enabled then
         local ret, err = logs_obj:set_property("Enabled", enabled)
         if ret ~= 0 then
-            log:error("Set logs enabled to %s failed, err:%s", data, err)
+            log:error("%s logs collection failed, err:%s", enabled and 'Enable' or 'Disable', err)
             log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
-                MODULE_NAME, "Set logs enabled to %s failed", data)
+                MODULE_NAME, "%s logs collection failed", enabled and 'Enable' or 'Disable')
         else
             log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
-                MODULE_NAME, "Set logs enabled to %s successfully", data)
+                MODULE_NAME, "%s logs collection successfully", enabled and 'Enable' or 'Disable')
         end
     end
 end

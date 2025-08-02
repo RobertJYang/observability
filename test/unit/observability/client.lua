@@ -29,6 +29,16 @@ function observability_client:GetBoardObjects()
     return {test = {BoardSerialNumber = 1}}
 end
 
+function observability_client:GetDashboardObservabilityLogsObject()
+    return {
+        Enabled = false,
+        ExportIntervalSeconds = 5,
+        set_property = function(prop_name, prop_value)
+            return -1
+        end
+    }
+end
+
 function observability_client:GetAssemblyObjects()
     return {['/bmc/kepler/Managers/1/Assembly'] = {HostName = ""}}
 end

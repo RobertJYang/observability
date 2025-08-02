@@ -10,6 +10,7 @@ local cert_dir = unit_data_dir .. '/cert_key'
 local cert_file = cert_dir .. '/SSL.key'
 local vos = require 'utils.vos'
 local file_sec = require 'utils.file'
+local policy_config = require 'mdb_server.policy_config'
 
 TestMock = {}
 
@@ -17,6 +18,7 @@ function TestMock:setupClass()
     self.db = open_db(db_path, datas)
     self.config = m_config.new(self.db)
     self.control = m_control.new(self.db)
+
     os.execute('mkdir -p ' .. cert_dir)
     os.execute('touch ' .. defs.TLS_CA_FILE_PATH)
     os.execute('echo test > ' .. defs.TLS_CA_FILE_PATH)
@@ -90,6 +92,14 @@ function TestMock:test_generate_identity_config()
     self.db:update(self.db.ObservabilityService):value({ServerIdentity = "HostName"}):exec()
     ok = pcall(function ()
         self.config:get_persistence_config(0)
+    end)
+    assert(ok)
+end
+
+function TestMock:test_set_logs_config()
+    local config = {Enabled = true}
+    local ok = pcall(function ()
+        policy_config:set_logs_config(config)
     end)
     assert(ok)
 end
