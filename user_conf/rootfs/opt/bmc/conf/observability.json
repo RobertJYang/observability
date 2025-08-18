@@ -1,0 +1,246 @@
+{
+    "metrics": [
+        {
+            "name": "bmc.hw.chip.io",
+            "description": "硬件器件IO操作",
+            "unit": "count",
+            "type": "Counter",
+            "attributes": [
+                {
+                    "name": "hw.bus.name",
+                    "description": "硬件总线的名称",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "hw.chip.name",
+                    "description": "硬件器件的名称",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "hw.operation.name",
+                    "description": "硬件操作的名称",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "hw.operation.result",
+                    "description": "硬件操作的结果",
+                    "type": "String",
+                    "level": "Required"
+                }
+            ]
+        },
+        {
+            "name": "bmc.hw.chip.accessor",
+            "description": "硬件器件访问器",
+            "unit": "count",
+            "type": "Counter",
+            "attributes": [
+                {
+                    "name": "hw.bus.name",
+                    "description": "硬件总线的名称",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "hw.chip.name",
+                    "description": "硬件器件的名称",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "hw.chip.accessor.name",
+                    "description": "硬件器件的访问器名称",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "hw.chip.accessor.direction",
+                    "description": "硬件器件的访问器的访问方向",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "hw.chip.accessor.result",
+                    "description": "硬件器件的访问器的访问结果",
+                    "type": "String",
+                    "level": "Required"
+                }
+            ]
+        },
+        {
+            "name": "bmc.hw.chip.scanner",
+            "description": "硬件器件扫描器",
+            "unit": "count",
+            "type": "Counter",
+            "attributes": [
+                {
+                    "name": "hw.bus.name",
+                    "description": "硬件总线的名称",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "hw.chip.name",
+                    "description": "硬件器件的名称",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "hw.chip.scanner.name",
+                    "description": "硬件器件扫描器的名称",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "hw.chip.scanner.result",
+                    "description": "硬件器件扫描器的扫描结果",
+                    "type": "String",
+                    "level": "Required"
+                }
+            ]
+        },
+        {
+            "name": "bmc.mc.flash.io",
+            "description": "微组件flash IO",
+            "unit": "By",
+            "type": "Counter",
+            "attributes": [
+                {
+                    "name": "mc.name",
+                    "description": "微组件名称",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "fs.file.name",
+                    "description": "文件名称",
+                    "type": "String",
+                    "level": "Recommended"
+                },
+                {
+                    "name": "fs.file.type",
+                    "description": "文件类型",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "flash.io.direction",
+                    "description": "flash IO操作方向",
+                    "type": "String",
+                    "level": "Required"
+                }
+            ]
+        },
+        {
+            "name": "bmc.rpc.client.request",
+            "description": "RPC客户端请求",
+            "unit": "count",
+            "type": "Counter",
+            "attributes": [
+                {
+                    "name": "server.mc.name",
+                    "description": "RPC服务端组件名称",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "client.mc.name",
+                    "description": "RPC请求端组件名称",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "rpc.dbus.path",
+                    "description": "RPC请求的dbus路径",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "rpc.dbus.interface",
+                    "description": "RPC请求的dbus接口",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "rpc.dbus.method",
+                    "description": "RPC请求的dbus方法",
+                    "type": "String",
+                    "level": "Conditionally-Required"
+                },
+                {
+                    "name": "rpc.dbus.property",
+                    "description": "RPC请求的dbus属性",
+                    "type": "String",
+                    "level": "Conditionally-Required"
+                }
+            ]
+        },
+        {
+            "name": "bmc.persistence.server.request",
+            "description": "持久化服务请求",
+            "unit": "count",
+            "type": "Counter",
+            "attributes": [
+                {
+                    "name": "client.mc.name",
+                    "description": "持久化请求端组件名称",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "persistence.data.type",
+                    "description": "持久化数据类型",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "persistence.container.name",
+                    "description": "持久化存储容器名",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "persistence.operation.name",
+                    "description": "持久化操作类型",
+                    "type": "String",
+                    "level": "Required"
+                }
+            ]
+        },
+        {
+            "name": "bmc.persistence.flash.io",
+            "description": "持久化服务flash IO",
+            "unit": "By",
+            "type": "Counter",
+            "attributes": [
+                {
+                    "name": "client.mc.name",
+                    "description": "持久化请求端组件名称",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "persistence.data.type",
+                    "description": "持久化数据类型",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "persistence.container.name",
+                    "description": "持久化存储容器名",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "flash.io.direction",
+                    "description": "flash IO操作方向",
+                    "type": "String",
+                    "level": "Required"
+                }
+            ]
+        }
+    ]
+}

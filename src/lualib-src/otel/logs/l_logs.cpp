@@ -18,7 +18,6 @@
 #include "opentelemetry/sdk/logs/logger_provider_factory.h"
 #include "opentelemetry/sdk/logs/batch_log_record_processor_factory.h"
 #include "opentelemetry/sdk/logs/batch_log_record_processor_options.h"
-#define BUILD_TYPE_DT (0x0a)
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
 #include "opentelemetry/exporters/ostream/log_record_exporter_factory.h"
 #include <fstream>

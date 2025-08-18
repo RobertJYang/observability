@@ -26,6 +26,8 @@ function TestMetric:teardownClass()
 end
 
 function TestMetric:test_metric()
+    metrics.set_enabled_metrics({"test_counter", "test_updowncounter", "test_histogram", "test_observable_counter",
+        "test_observable_updowncounter", "test_observable_gauge"});
     local counter = self.meter:create_counter("test_counter")
     counter:add(1)
 
@@ -94,4 +96,28 @@ function TestMetric:test_metric_error()
     lu.assertErrorMsgContains("value must be non-negative", function()
         counter:add(-1)
     end)
+end
+
+function TestMetric:test_metric_constraint()
+    -- 仪器未定义
+    lu.assertErrorMsgContains("intrument name test_histogram_no is not defined", function()
+        self.meter:create_histogram("test_histogram_no", "a test histogram")
+    end)
+    -- 仪器类型不符
+    lu.assertErrorMsgContains("intrument name test_histogram type mismatch", function()
+        self.meter:create_counter("test_histogram", "a test histogram")
+    end)
+    -- 缺少必选属性
+    local histogram = self.meter:create_histogram("test_histogram", "a test histogram")
+    lu.assertErrorMsgContains("attribute containter is required", function()
+        histogram:record(2)
+    end)
+    -- 属性未定义
+    lu.assertErrorMsgContains("attribute containter3 is not defined", function()
+        histogram:record(2, {containter3 = 'histogram'})
+    end)
+    -- 可选属性可传入或者不传入
+    histogram:record(2, {containter = 'histogram'})
+    histogram:record(2, {containter = 'histogram', containter1 = 'histogram'})
+    histogram:record(2, {containter = 'histogram', containter1 = 'histogram', containter2 = 'histogram'})
 end

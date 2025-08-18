@@ -1,0 +1,73 @@
+{
+    "metrics": [
+        {
+            "name": "test_counter",
+            "description": "test counter",
+            "unit": "count",
+            "type": "Counter",
+            "attributes": []
+        },
+        {
+            "name": "test_updowncounter",
+            "description": "test updowncounter",
+            "unit": "count",
+            "type": "UpDownCounter",
+            "attributes": []
+        },
+        {
+            "name": "test_histogram",
+            "description": "a test histogram",
+            "unit": "count",
+            "type": "Histogram",
+            "attributes": [
+                {
+                    "name": "containter",
+                    "description": "a test attributes",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "containter1",
+                    "description": "a test attributes",
+                    "type": "String",
+                    "level": "Recommended"
+                },
+                {
+                    "name": "containter2",
+                    "description": "a test attributes",
+                    "type": "String",
+                    "level": "Conditionally-Required"
+                }
+
+            ]
+        },
+        {
+            "name": "test_observable_counter",
+            "description": "a test observable counter",
+            "unit": "count",
+            "type": "ObservableCounter",
+            "attributes": []
+        },
+        {
+            "name": "test_observable_updowncounter",
+            "description": "a test observable updowncounter",
+            "unit": "count",
+            "type": "ObservableUpDownCounter",
+            "attributes": []
+        },
+        {
+            "name": "test_observable_gauge",
+            "description": "a test observable gauge",
+            "unit": "count",
+            "type": "ObservableGauge",
+            "attributes": []
+        },
+        {
+            "name": "test_counter_error",
+            "description": "a test error counter",
+            "unit": "count",
+            "type": "Counter",
+            "attributes": []
+        }
+    ]
+}

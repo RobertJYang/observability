@@ -23,7 +23,6 @@
 #include <opentelemetry/exporters/otlp/otlp_grpc_exporter.h>
 #include "opentelemetry/exporters/otlp/otlp_grpc_exporter_factory.h"
 
-#define BUILD_TYPE_DT  (0x0a)
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
 #include <opentelemetry/exporters/ostream/span_exporter_factory.h>
 #include <opentelemetry/exporters/ostream/span_exporter.h>

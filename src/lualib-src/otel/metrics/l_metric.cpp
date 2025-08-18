@@ -12,6 +12,7 @@
 #include <mutex>
 #include <atomic>
 #include <map>
+#include <set>
 #include "opentelemetry/metrics/meter.h"
 #include "opentelemetry/metrics/provider.h"
 #include "opentelemetry/metrics/meter_provider.h"
@@ -25,14 +26,15 @@
 #include "opentelemetry/sdk/metrics/push_metric_exporter.h"
 #include "opentelemetry/exporters/otlp/otlp_grpc_metric_exporter_factory.h"
 #include "opentelemetry/exporters/otlp/otlp_grpc_metric_exporter_options.h"
-
-#define BUILD_TYPE_DT (0x0a)
+#include "opentelemetry/exporters/otlp/otlp_metric_manager.h"
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
 #include "opentelemetry/exporters/ostream/metric_exporter_factory.h"
+#include "opentelemetry/exporters/ostream/metric_manager.h"
 #include <fstream>
 #endif
 
 #include "utils/utils.h"
+#include "utils/parse_cfg.h"
 
 namespace Otel {
 namespace metrics_sdk = opentelemetry::sdk::metrics;
@@ -40,6 +42,8 @@ namespace metrics_api = opentelemetry::metrics;
 
 class LuaOtelMeterProvider {
 public:
+    LuaOtelMeterProvider();
+
     void InitMeterProvider(int export_interval = 2000, int export_timeout = 1000)
     {
         std::lock_guard<std::recursive_mutex> guard(m_mutex);
@@ -136,7 +140,7 @@ private:
     std::mutex m_mutex;
 };
 
-class SharedUpDownCounter{
+class SharedUpDownCounter {
 public:
     SharedUpDownCounter(nostd::unique_ptr<metrics_api::UpDownCounter<double>> updowncounter)
         : m_updowncounter(std::move(updowncounter))
@@ -154,7 +158,7 @@ private:
     std::mutex m_mutex;
 };
 
-class SharedHistogram{
+class SharedHistogram {
     public:
         SharedHistogram(nostd::unique_ptr<metrics_api::Histogram<double>> histogram)
             : m_histogram(std::move(histogram))
@@ -172,6 +176,7 @@ class SharedHistogram{
         std::mutex m_mutex;
 };
 
+static std::map<std::string, Utils::Metric> metrics;
 static LuaOtelMeterProvider meterProvider;
 
 class LuaOtelMeter {
@@ -310,6 +315,14 @@ std::map<std::string, nostd::shared_ptr<metrics_api::ObservableInstrument>> LuaO
 std::mutex LuaOtelMeter::async_gauge_mutex;
 std::map<std::string, nostd::shared_ptr<metrics_api::ObservableInstrument>> LuaOtelMeter::async_gauge_map;
 
+LuaOtelMeterProvider::LuaOtelMeterProvider()
+{
+#if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
+    metrics = Utils::parseMetrics("observability.json");
+#else
+    metrics = Utils::parseMetrics("/opt/bmc/conf/observability.json");
+#endif
+}
 
 void LuaOtelMeterProvider::DeInitMeterProvider()
 {
@@ -329,26 +342,32 @@ void LuaOtelMeterProvider::DeInitMeterProvider()
 }
 
 struct LuaCounter {
+    std::string name;
     nostd::shared_ptr<SharedCounter> counter;
 };
 
 struct LuaUpDownCounter {
+    std::string name;
     nostd::shared_ptr<SharedUpDownCounter> updowncounter;
 };
 
 struct LuaHistogram {
+    std::string name;
     nostd::shared_ptr<SharedHistogram> histogram;
 };
 
 struct LuaObservableCounter {
+    std::string name;
     nostd::shared_ptr<metrics_api::ObservableInstrument> observablecounter;
 };
 
 struct LuaObservableUpDownCounter {
+    std::string name;
     nostd::shared_ptr<metrics_api::ObservableInstrument> observableupdowncounter;
 };
 
 struct LuaObservableGauge {
+    std::string name;
     nostd::shared_ptr<metrics_api::ObservableInstrument> observablegauge;
 };
 
@@ -387,8 +406,37 @@ static int l_deinit_meter_provider(lua_State *L)
     return 0;
 }
 
+// 设置上报指标集合，在集合中的指标则上报
+static int l_set_enabled_metrics(lua_State *L)
+{
+    std::set<std::string> metric_set;
+    if (!lua_istable(L, 1)) {
+        luaL_error(L, "invalid input, expert table");
+    }
+    int len = lua_rawlen(L, 1);
+    for (int i = 0; i < len; i++) {
+        lua_geti(L, 1, i + 1); // 将table[i]压入栈顶
+        if (!lua_isstring(L, -1)) {
+            luaL_error(L, "invalid parameter, get metric list failed");
+        }
+        const char *str = lua_tostring(L, -1);
+        auto res = metrics.find(str);
+        if (res == metrics.end()) {
+            luaL_error(L, "intrument name %s is not defined", str);
+        }
+        metric_set.insert(str);
+        lua_pop(L, 1);
+    }
+#if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
+    opentelemetry::exporter::metrics::MetricManager::SetMetricList(metric_set);
+#else
+    opentelemetry::exporter::otlp::MetricManager::SetMetricList(metric_set);
+#endif
+    return 0;
+}
+
 // 验证name参数
-static void validate_name(lua_State *L, const char *name)
+static void validate_name(lua_State *L, const char *name, const char *type)
 {
     if (name == nullptr || strlen(name) == 0) { // name命名长度不能为0
         luaL_error(L, "name can not be empty");
@@ -405,6 +453,13 @@ static void validate_name(lua_State *L, const char *name)
         if (!isalnum(static_cast<unsigned char>(c)) && c != '-' && c != '_' && c != '.' && c != '/') {
             luaL_error(L, "name contains invalid character: %c", c);
         }
+    }
+    auto res = metrics.find(name);
+    if (res == metrics.end()) {
+        luaL_error(L, "intrument name %s is not defined", name);
+    }
+    if (res->second.type != type) {
+        luaL_error(L, "intrument name %s type mismatch", name);
     }
 }
 
@@ -428,13 +483,14 @@ static int l_create_counter(lua_State *L)
 {
     LuaOtelMeter *lua_meter = (LuaOtelMeter *)luaL_checkudata(L, 1, "Meter");
     const char *name = luaL_checkstring(L, 2);
-    validate_name(L, name);
+    validate_name(L, name, "Counter");
     const char *description = luaL_optstring(L, 3, "");
     const char *unit = luaL_optstring(L, 4, "");
     validate_unit(L, unit);
 
     void *ud = lua_newuserdata(L, sizeof(LuaCounter));
     LuaCounter *lua_counter = new (ud) LuaCounter();
+    lua_counter->name = name;
     lua_counter->counter = lua_meter->CreateDoubleCounter(name, description, unit);
     luaL_getmetatable(L, "Counter");
     lua_setmetatable(L, -2);
@@ -446,13 +502,14 @@ static int l_create_updowncounter(lua_State *L)
 {
     LuaOtelMeter *lua_meter = (LuaOtelMeter *)luaL_checkudata(L, 1, "Meter");
     const char *name = luaL_checkstring(L, 2);
-    validate_name(L, name);
+    validate_name(L, name, "UpDownCounter");
     const char *description = luaL_optstring(L, 3, "");
     const char *unit = luaL_optstring(L, 4, "");
     validate_unit(L, unit);
 
     void *ud = lua_newuserdata(L, sizeof(LuaUpDownCounter));
     LuaUpDownCounter *lua_updowncounter = new (ud) LuaUpDownCounter();
+    lua_updowncounter->name = name;
     lua_updowncounter->updowncounter = lua_meter->CreateDoubleUpDownCounter(name, description, unit);
     luaL_getmetatable(L, "UpDownCounter");
     lua_setmetatable(L, -2);
@@ -464,13 +521,14 @@ static int l_create_histogram(lua_State *L)
 {
     LuaOtelMeter *lua_meter = (LuaOtelMeter *)luaL_checkudata(L, 1, "Meter");
     const char *name = luaL_checkstring(L, 2);
-    validate_name(L, name);
+    validate_name(L, name, "Histogram");
     const char *description = luaL_optstring(L, 3, "");
     const char *unit = luaL_optstring(L, 4, "");
     validate_unit(L, unit);
 
     void *ud = lua_newuserdata(L, sizeof(LuaHistogram));
     LuaHistogram *lua_histogram = new (ud) LuaHistogram();
+    lua_histogram->name = name;
     lua_histogram->histogram = lua_meter->CreateDoubleHistogram(name, description, unit);
     luaL_getmetatable(L, "Histogram");
     lua_setmetatable(L, -2);
@@ -482,7 +540,7 @@ static int l_create_observable_counter(lua_State *L)
 {
     LuaOtelMeter *lua_meter = (LuaOtelMeter *)luaL_checkudata(L, 1, "Meter");
     const char *name = luaL_checkstring(L, 2);
-    validate_name(L, name);
+    validate_name(L, name, "ObservableCounter");
     const char *description = luaL_optstring(L, 3, "");
     const char *unit = luaL_optstring(L, 4, "");
     validate_unit(L, unit);
@@ -490,6 +548,7 @@ static int l_create_observable_counter(lua_State *L)
     auto observablecounter = lua_meter->CreateDoubleObservableCounter(name, description, unit);
     void *ud = lua_newuserdata(L, sizeof(LuaObservableCounter));
     LuaObservableCounter *lua_observablecounter = new (ud) LuaObservableCounter();
+    lua_observablecounter->name = name;
     lua_observablecounter->observablecounter = observablecounter;
     luaL_getmetatable(L, "ObservableCounter");
     lua_setmetatable(L, -2);
@@ -501,7 +560,7 @@ static int l_create_observable_updowncounter(lua_State *L)
 {
     LuaOtelMeter *lua_meter = (LuaOtelMeter *)luaL_checkudata(L, 1, "Meter");
     const char *name = luaL_checkstring(L, 2);
-    validate_name(L, name);
+    validate_name(L, name, "ObservableUpDownCounter");
     const char *description = luaL_optstring(L, 3, "");
     const char *unit = luaL_optstring(L, 4, "");
     validate_unit(L, unit);
@@ -509,6 +568,7 @@ static int l_create_observable_updowncounter(lua_State *L)
     auto observableupdowncounter = lua_meter->CreateDoubleObservableUpDownCounter(name, description, unit);
     void *ud = lua_newuserdata(L, sizeof(LuaObservableUpDownCounter));
     LuaObservableUpDownCounter *lua_observableupdowncounter = new (ud) LuaObservableUpDownCounter();
+    lua_observableupdowncounter->name = name;
     lua_observableupdowncounter->observableupdowncounter = observableupdowncounter;
     luaL_getmetatable(L, "ObservableUpDownCounter");
     lua_setmetatable(L, -2);
@@ -520,7 +580,7 @@ static int l_create_observable_gauge(lua_State *L)
 {
     LuaOtelMeter *lua_meter = (LuaOtelMeter *)luaL_checkudata(L, 1, "Meter");
     const char *name = luaL_checkstring(L, 2);
-    validate_name(L, name);
+    validate_name(L, name, "ObservableGauge");
     const char *description = luaL_optstring(L, 3, "");
     const char *unit = luaL_optstring(L, 4, "");
     validate_unit(L, unit);
@@ -528,11 +588,41 @@ static int l_create_observable_gauge(lua_State *L)
     auto observablegauge = lua_meter->CreateDoubleObservableGauge(name, description, unit);
     void *ud = lua_newuserdata(L, sizeof(LuaObservableGauge));
     LuaObservableGauge *lua_observablegauge = new (ud) LuaObservableGauge();
+    lua_observablegauge->name = name;
     lua_observablegauge->observablegauge = observablegauge;
     luaL_getmetatable(L, "ObservableGauge");
     lua_setmetatable(L, -2);
 
     return 1;
+}
+
+static int validate_attribute(lua_State *L, std::string &name, AttributeMap &attributes)
+{
+    auto res = metrics.find(name);
+    if (res == metrics.end()) {
+        luaL_error(L, "name %s is not defined", name.c_str());
+    }
+
+    std::map<std::string, Utils::Attribute> &attrs = res->second.attributes;
+    // 检查是否存在非法属性
+    for (const auto& pair : attributes) {
+        const std::string &key = pair.first;
+        auto attr_res = attrs.find(key);
+        if (attr_res == attrs.end()) {
+            luaL_error(L, "attribute %s is not defined", key.c_str());
+        }
+    }
+    // 检查必选属性是否包含
+    for (const auto &[key, value] : attrs) {
+        if (value.level != "Required") {
+            continue;
+        }
+        auto attr_res = attributes.find(key);
+        if (attr_res == attributes.end()) {
+            luaL_error(L, "attribute %s is required", key.c_str());
+        }
+    }
+    return 0;
 }
 
 template <typename T>
@@ -548,6 +638,7 @@ static int l_add_impl(lua_State *L, const char *type_name, bool check_non_negati
     if (lua_istable(L, 3)) {
         Utils::get_attributes(L, attributes, 3);
     }
+    validate_attribute(L, obj->name, attributes);
     if constexpr (std::is_same_v<T, LuaCounter>) {
         obj->counter->Add(value, attributes);
     } else {
@@ -578,6 +669,7 @@ static int l_histogram_record(lua_State *L)
     if (lua_istable(L, 3)) {
         Utils::get_attributes(L, attributes, 3);
     }
+    validate_attribute(L, obj->name, attributes);
     obj->histogram->Record(value, attributes);
     return 0;
 }
@@ -709,6 +801,7 @@ static const luaL_Reg lmetry[] =
     {"get_meter", l_get_meter},
     {"init_meter_provider", l_init_meter_provider},
     {"deinit_meter_provider", l_deinit_meter_provider},
+    {"set_enabled_metrics", l_set_enabled_metrics},
     {NULL, NULL}
 };
 
