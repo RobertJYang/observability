@@ -373,7 +373,7 @@ static void init_tracer_provider(int max_size=2048, int delay_millies=5000, int 
     auto sampler = std::make_unique<CustomSampler>();
 
     // 创建TracerProvider
-    auto provider = sdk_trace::TracerProviderFactory::Create(std::move(processor), opentelemetry::sdk::resource::Resource::GetEmpty(), std::move(sampler));
+    auto provider = sdk_trace::TracerProviderFactory::Create(std::move(processor), std::move(sampler));
 
     // 设置为全局Provider
     trace::Provider::SetTracerProvider(std::move(provider));
@@ -418,7 +418,7 @@ static void init_tracer_provider(int max_size=2048, int delay_millies=5000, int 
     auto sampler = std::make_unique<CustomSampler>();
     
     // 创建TracerProvider
-    auto provider = sdk_trace::TracerProviderFactory::Create(std::move(processor), opentelemetry::sdk::resource::Resource::GetEmpty(), std::move(sampler));
+    auto provider = sdk_trace::TracerProviderFactory::Create(std::move(processor), std::move(sampler));
 
     // 设置为全局Provider
     trace::Provider::SetTracerProvider(std::move(provider));
