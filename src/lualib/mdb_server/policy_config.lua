@@ -27,7 +27,8 @@ local SUPPORTED_METRICS = {
     "bmc.mc.flash.io",
     "bmc.rpc.client.request",
     "bmc.persistence.server.request",
-    "bmc.persistence.flash.io"
+    "bmc.persistence.flash.io",
+    "bmc.broadcast.producer.send"
 }
 
 local function get_supported_metrics()

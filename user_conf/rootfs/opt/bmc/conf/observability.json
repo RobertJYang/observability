@@ -241,6 +241,50 @@
                     "level": "Required"
                 }
             ]
+        },
+        {
+            "name": "bmc.broadcast.producer.send",
+            "description": "信号广播发送",
+            "unit": "count",
+            "type": "Counter",
+            "attributes": [
+                {
+                    "name": "producer.mc.name",
+                    "description": "微组件名称",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "broadcast.dbus.path",
+                    "description": "信号的路径名称",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "broadcast.dbus.interface",
+                    "description": "信号的接口名称",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "broadcast.dbus.signal.name",
+                    "description": "信号名称",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "broadcast.dbus.destination",
+                    "description": "目标地址，仅在信号发送方式为定点发送时有效",
+                    "type": "String",
+                    "level": "Conditionally-Required"
+                },
+                {
+                    "name": "broadcast.dbus.property.name",
+                    "description": "变更属性的名称，仅在信号名称为PropertiesChanged时有效",
+                    "type": "String",
+                    "level": "Conditionally-Required"
+                }
+            ]
         }
     ]
 }

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.8] - 2025-8-22
+- 新增信号广播的可观测度量指标
+
 ## [1.90.7] - 2025-8-19
 - 使用tracerprovider新增重载接口创建
 
