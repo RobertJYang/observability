@@ -285,6 +285,90 @@
                     "level": "Conditionally-Required"
                 }
             ]
+        },
+        {
+            "name": "bmc.system.uptime",
+            "description": "BMC系统已经运行的时间",
+            "unit": "s",
+            "type": "Counter",
+            "attributes": []
+        },
+        {
+            "name": "bmc.system.cpu.usage",
+            "description": "BMC CPU的使用情况",
+            "unit": "percent",
+            "type": "UpDownCounter",
+            "attributes": [
+                {
+                    "name": "cpu.mode",
+                    "description": "CPU的模式，包括：user，sys，idle等",
+                    "type": "String",
+                    "level": "Required"
+                }
+            ]
+        },
+        {
+            "name": "bmc.system.memory.usage",
+            "description": "BMC使用的物理内存",
+            "unit": "By",
+            "type": "UpDownCounter",
+            "attributes": [
+                {
+                    "name": "system.memory.usage",
+                    "description": "内存的状态，包括：buffer，cache，free，used等",
+                    "type": "String",
+                    "level": "Required"
+                }
+            ]
+        },
+        {
+            "name": "bmc.process.cpu.usage",
+            "description": "BMC进程CPU的使用情况",
+            "unit": "percent",
+            "type": "UpDownCounter",
+            "attributes": [
+                {
+                    "name": "process.name",
+                    "description": "进程名称",
+                    "type": "String",
+                    "level": "Required"
+                }
+            ]
+        },
+        {
+            "name": "bmc.process.memory.usage",
+            "description": "BMC进程使用的物理内存",
+            "unit": "By",
+            "type": "UpDownCounter",
+            "attributes": [
+                {
+                    "name": "process.name",
+                    "description": "进程名称",
+                    "type": "String",
+                    "level": "Required"
+                }
+            ]
+        },
+        {
+            "name": "bmc.system.flash.io",
+            "description": "BMC Flash的IO，按小时统计",
+            "unit": "KB",
+            "type": "UpDownCounter",
+            "attributes": [
+                {
+                    "name": "flash.io.direction",
+                    "description": "IO操作的方向，取值有：read/write",
+                    "type": "String",
+                    "level": "Required"
+                }
+            ]
+        },
+        {
+            "name": "bmc.system.flash.lifeleft",
+            "description": "BMC Flash的剩余寿命",
+            "unit": "percent",
+            "type": "UpDownCounter",
+            "attributes": []
         }
     ]
 }

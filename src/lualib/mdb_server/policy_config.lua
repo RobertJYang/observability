@@ -28,7 +28,14 @@ local SUPPORTED_METRICS = {
     "bmc.rpc.client.request",
     "bmc.persistence.server.request",
     "bmc.persistence.flash.io",
-    "bmc.broadcast.producer.send"
+    "bmc.broadcast.producer.send",
+    "bmc.system.uptime",
+    "bmc.system.cpu.usage",
+    "bmc.system.memory.usage",
+    "bmc.process.cpu.usage",
+    "bmc.process.memory.usage",
+    "bmc.system.flash.io",
+    "bmc.system.flash.lifeleft"
 }
 
 local function get_supported_metrics()

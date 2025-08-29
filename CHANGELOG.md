@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.9] - 2025-8-28
+- 支持上报关键度量指标信息
+
 ## [1.90.8] - 2025-8-22
 - 新增信号广播的可观测度量指标
 
