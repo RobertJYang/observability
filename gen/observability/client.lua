@@ -289,6 +289,34 @@ function observability_client:PCertificateServiceCertificateServiceImportCertWit
     end)
 end
 
+---@param CertificateUsageType CertificateService.CertificateUsageType
+---@param Type string
+---@param Content string
+---@param Id integer
+---@param WithEncryptedKey boolean
+---@param Password string
+---@param Extra CertificateService.Extra
+---@return CertificateService.ImportCertificateRsp
+function observability_client:CertificateServiceCertificateServiceImportCertificate(ctx, CertificateUsageType, Type,
+    Content, Id, WithEncryptedKey, Password, Extra)
+    local req = CertificateService.ImportCertificateReq.new(CertificateUsageType, Type, Content, Id, WithEncryptedKey,
+        Password, Extra):validate()
+    local obj = self:GetCertificateServiceCertificateServiceObject()
+
+    return CertificateService.ImportCertificateRsp.new(obj:ImportCertificate(ctx, req:unpack(true)))
+end
+
+function observability_client:PCertificateServiceCertificateServiceImportCertificate(ctx, CertificateUsageType, Type,
+    Content, Id, WithEncryptedKey, Password, Extra)
+    return pcall(function()
+        local req = CertificateService.ImportCertificateReq.new(CertificateUsageType, Type, Content, Id,
+            WithEncryptedKey, Password, Extra):validate()
+        local obj = self:GetCertificateServiceCertificateServiceObject()
+
+        return CertificateService.ImportCertificateRsp.new(obj:ImportCertificate(ctx, req:unpack(true)))
+    end)
+end
+
 ---@param Country string
 ---@param State string
 ---@param Location string

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.11] - 2025-9-3
+- 删除自动生成代码冗余信息
+
 ## [1.90.10] - 2025-9-3
 - 添加gc元方法正确释放span内存
 

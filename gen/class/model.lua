@@ -42,7 +42,6 @@ local ObservabilityService = {
                 ['readOnly'] = false,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['default'] = false,
-                ['description'] = '遥测使能状态',
                 ['usage'] = {'PoweroffPer'},
                 ['privilege'] = {['read'] = {'ReadOnly'}, ['write'] = {'DiagnoseMgmt'}},
                 ['validator'] = observability_service_intf_types.Enabled
@@ -52,7 +51,6 @@ local ObservabilityService = {
                 ['readOnly'] = false,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['default'] = 'TLS',
-                ['description'] = '遥测认证方式,TLS:单向,mTLS:双向',
                 ['enum'] = {'TLS', 'mTLS'},
                 ['usage'] = {'PoweroffPer'},
                 ['privilege'] = {['read'] = {'ReadOnly'}, ['write'] = {'DiagnoseMgmt'}},
@@ -63,7 +61,6 @@ local ObservabilityService = {
                 ['readOnly'] = false,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
                 ['default'] = 'BoardSN',
-                ['description'] = '可观测数据携带的主机标识类型, BoardSN:单板序列号、ProductAssetTag:产品资产标签、HostName:主机名',
                 ['enum'] = {'BoardSN', 'ProductAssetTag', 'HostName'},
                 ['usage'] = {'PoweroffPer'},
                 ['privilege'] = {['read'] = {'ReadOnly'}, ['write'] = {'DiagnoseMgmt'}},
@@ -74,52 +71,18 @@ local ObservabilityService = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
-    },
-    ['mdb_method_configs'] = {
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -156,7 +119,6 @@ local Receivers = {
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['default'] = 0,
-                ['description'] = '接收端序号',
                 ['usage'] = {'PoweroffPer'},
                 ['primaryKey'] = true,
                 ['validator'] = receiver_intf_types.ReceiverId
@@ -166,7 +128,6 @@ local Receivers = {
                 ['readOnly'] = false,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['default'] = false,
-                ['description'] = '接收端使能状态',
                 ['usage'] = {'PoweroffPer'},
                 ['privilege'] = {['read'] = {'ReadOnly'}, ['write'] = {'DiagnoseMgmt'}},
                 ['validator'] = receiver_intf_types.Enabled
@@ -176,7 +137,6 @@ local Receivers = {
                 ['readOnly'] = false,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['default'] = '',
-                ['description'] = '接收端地址',
                 ['usage'] = {'PoweroffPer'},
                 ['privilege'] = {['read'] = {'ReadOnly'}, ['write'] = {'DiagnoseMgmt'}},
                 ['validator'] = receiver_intf_types.Address
@@ -186,7 +146,6 @@ local Receivers = {
                 ['readOnly'] = false,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['default'] = 0,
-                ['description'] = '接收端端口',
                 ['minimum'] = 0,
                 ['maximum'] = 65535,
                 ['usage'] = {'PoweroffPer'},
@@ -198,7 +157,6 @@ local Receivers = {
                 ['readOnly'] = false,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['default'] = 'OtlpHttp',
-                ['description'] = '传输协议',
                 ['enum'] = {'OtlpHttp'},
                 ['usage'] = {'PoweroffPer'},
                 ['privilege'] = {['read'] = {'ReadOnly'}, ['write'] = {'DiagnoseMgmt'}},
@@ -209,55 +167,23 @@ local Receivers = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
     },
     ['mdb_method_configs'] = {
-        ['bmc.kepler.ObservabilityService.Receiver'] = {['SubmitTestTelemetryData'] = {['req'] = {}, ['rsp'] = {}}},
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
-            }
-        }
+        ['bmc.kepler.ObservabilityService.Receiver'] = {['SubmitTestTelemetryData'] = {['req'] = {}, ['rsp'] = {}}}
     },
     ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/ObservabilityService/Receivers/:Id'),
     ['new_mdb_objects'] = mdb.new_objects_builder({
@@ -297,20 +223,17 @@ local Traces = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
@@ -320,43 +243,12 @@ local Traces = {
             ['GetConfigurations'] = {
                 ['req'] = {},
                 ['rsp'] = {{['baseType'] = 'Dictionary', ['$ref'] = '#/defs/ConfigData', ['param'] = 'Configurations'}},
-                ['description'] = '获取跟踪策略配置',
                 ['privilege'] = {'ReadOnly'}
             },
             ['SetConfigurations'] = {
                 ['req'] = {{['baseType'] = 'Dictionary', ['$ref'] = '#/defs/ConfigData', ['param'] = 'Configurations'}},
                 ['rsp'] = {},
-                ['description'] = '设置跟踪策略配置',
                 ['privilege'] = {'DiagnoseMgmt'}
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -390,7 +282,6 @@ local Metrics = {
                 ['baseType'] = 'String[]',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '当前版本支持的度量指标',
                 ['privilege'] = {['read'] = {'ReadOnly'}},
                 ['validator'] = observability_service_metrics_intf_types.SupportedMetrics
             }
@@ -399,20 +290,17 @@ local Metrics = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
@@ -422,43 +310,12 @@ local Metrics = {
             ['GetConfigurations'] = {
                 ['req'] = {},
                 ['rsp'] = {{['baseType'] = 'Dictionary', ['$ref'] = '#/defs/ConfigData', ['param'] = 'Configurations'}},
-                ['description'] = '获取度量指标策略配置',
                 ['privilege'] = {'ReadOnly'}
             },
             ['SetConfigurations'] = {
                 ['req'] = {{['baseType'] = 'Dictionary', ['$ref'] = '#/defs/ConfigData', ['param'] = 'Configurations'}},
                 ['rsp'] = {},
-                ['description'] = '设置度量指标策略配置',
                 ['privilege'] = {'DiagnoseMgmt'}
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -495,20 +352,17 @@ local Logs = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
@@ -518,43 +372,12 @@ local Logs = {
             ['GetConfigurations'] = {
                 ['req'] = {},
                 ['rsp'] = {{['baseType'] = 'Dictionary', ['$ref'] = '#/defs/ConfigData', ['param'] = 'Configurations'}},
-                ['description'] = '获取日志收集策略配置',
                 ['privilege'] = {'ReadOnly'}
             },
             ['SetConfigurations'] = {
                 ['req'] = {{['baseType'] = 'Dictionary', ['$ref'] = '#/defs/ConfigData', ['param'] = 'Configurations'}},
                 ['rsp'] = {},
-                ['description'] = '设置日志收集策略配置',
                 ['privilege'] = {'DiagnoseMgmt'}
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -592,46 +415,10 @@ function M.init(bus)
 end
 
 -- The callback needs to be registered during app initialization
-function M.ImplObservabilityServicePropertiesGetOptions(cb)
-    class('ObservabilityService')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplObservabilityServicePropertiesGetPropertiesByOptions(cb)
-    class('ObservabilityService')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
 function M.ImplReceiversReceiverSubmitTestTelemetryData(cb)
     class('Receivers')['bmc.kepler.ObservabilityService.Receiver'].SubmitTestTelemetryData = function(obj, ctx, ...)
         local req = receiver_intf_types.SubmitTestTelemetryDataReq.new(...):validate(nil, nil, true)
         local rsp = receiver_intf_types.SubmitTestTelemetryDataRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplReceiversPropertiesGetOptions(cb)
-    class('Receivers')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplReceiversPropertiesGetPropertiesByOptions(cb)
-    class('Receivers')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
     end
 end
@@ -657,24 +444,6 @@ function M.ImplTracesObservabilityServiceTracesSetConfigurations(cb)
 end
 
 -- The callback needs to be registered during app initialization
-function M.ImplTracesPropertiesGetOptions(cb)
-    class('Traces')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplTracesPropertiesGetPropertiesByOptions(cb)
-    class('Traces')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
 function M.ImplMetricsObservabilityServiceMetricsGetConfigurations(cb)
     class('Metrics')['bmc.kepler.ObservabilityService.Metrics'].GetConfigurations = function(obj, ctx, ...)
         local req = observability_service_metrics_intf_types.GetConfigurationsReq.new(...):validate(nil, nil, true)
@@ -695,24 +464,6 @@ function M.ImplMetricsObservabilityServiceMetricsSetConfigurations(cb)
 end
 
 -- The callback needs to be registered during app initialization
-function M.ImplMetricsPropertiesGetOptions(cb)
-    class('Metrics')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplMetricsPropertiesGetPropertiesByOptions(cb)
-    class('Metrics')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
 function M.ImplLogsObservabilityServiceLogsGetConfigurations(cb)
     class('Logs')['bmc.kepler.ObservabilityService.Logs'].GetConfigurations = function(obj, ctx, ...)
         local req = observability_service_logs_intf_types.GetConfigurationsReq.new(...):validate(nil, nil, true)
@@ -728,24 +479,6 @@ function M.ImplLogsObservabilityServiceLogsSetConfigurations(cb)
         local req = observability_service_logs_intf_types.SetConfigurationsReq.new(...):validate(nil, nil, true)
         local rsp =
             observability_service_logs_intf_types.SetConfigurationsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplLogsPropertiesGetOptions(cb)
-    class('Logs')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplLogsPropertiesGetPropertiesByOptions(cb)
-    class('Logs')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
     end
 end
