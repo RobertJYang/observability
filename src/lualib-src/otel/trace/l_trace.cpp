@@ -165,10 +165,14 @@ private:
 
 struct LuaTracer {
     nostd::shared_ptr<trace::Tracer> tracer;
+    ~LuaTracer() {
+    }
 };
 
 struct LuaSpan {
     nostd::shared_ptr<trace::Span> span;
+    ~LuaSpan() {
+    }
 };
 
 namespace LTracer {
@@ -487,6 +491,14 @@ static int get_tracer(lua_State *L)
     return 1;
 }
 
+static int lua_tracer_gc(lua_State *L) {
+    LuaTracer* lua_tracer = (LuaTracer*)luaL_checkudata(L, 1, "Tracer");
+    if (lua_tracer) {
+        lua_tracer->~LuaTracer();
+    }
+    return 0;
+}
+
 // 解析 parent 字段
 static void parse_parent(lua_State *L, StartSpanOptions &options) {
     lua_getfield(L, 4, "parent");
@@ -729,6 +741,14 @@ static int end(lua_State *L)
     return 0;
 }
 
+static int lua_span_gc(lua_State *L) {
+    LuaSpan* lua_span = (LuaSpan*)luaL_checkudata(L, 1, "Span");
+    if (lua_span) {
+        lua_span->~LuaSpan();
+    }
+    return 0;
+}
+
 } // namespace LSpan
 
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
@@ -774,10 +794,16 @@ static void set_index_metatable(lua_State *L)
     lua_pushvalue(L, -1);
     lua_setfield(L, -2, "__index");
 
+    lua_pushcfunction(L, LTracer::lua_tracer_gc);
+    lua_setfield(L, -2, "__gc");
+
     luaL_newmetatable(L, "Span");
     luaL_setfuncs(L, lspan, 0);
     lua_pushvalue(L, -1);
     lua_setfield(L, -2, "__index");
+
+    lua_pushcfunction(L, LSpan::lua_span_gc);
+    lua_setfield(L, -2, "__gc");
 }
 
 extern "C" int luaopen_otel_trace(lua_State *L)
