@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.10] - 2025-9-3
+- 添加gc元方法正确释放span内存
+
 ## [1.90.9] - 2025-8-28
 - 支持上报关键度量指标信息
 

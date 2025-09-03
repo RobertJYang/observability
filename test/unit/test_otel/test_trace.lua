@@ -309,3 +309,7 @@ function TestTrace:test_invalid_force_sample_type()
     end)
 end
 
+function TestTrace:test_gc()
+    collectgarbage('collect')
+end
+
