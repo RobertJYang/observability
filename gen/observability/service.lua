@@ -105,24 +105,8 @@ function observability_service:CreateLogs(prop_setting_cb)
     return object_manage.create_object('Logs', 'Logs_0', '/bmc/kepler/ObservabilityService/Logs', prop_setting_cb)
 end
 
-function observability_service:ImplObservabilityServicePropertiesGetOptions(cb)
-    model.ImplObservabilityServicePropertiesGetOptions(cb)
-end
-
-function observability_service:ImplObservabilityServicePropertiesGetPropertiesByOptions(cb)
-    model.ImplObservabilityServicePropertiesGetPropertiesByOptions(cb)
-end
-
 function observability_service:ImplReceiversReceiverSubmitTestTelemetryData(cb)
     model.ImplReceiversReceiverSubmitTestTelemetryData(cb)
-end
-
-function observability_service:ImplReceiversPropertiesGetOptions(cb)
-    model.ImplReceiversPropertiesGetOptions(cb)
-end
-
-function observability_service:ImplReceiversPropertiesGetPropertiesByOptions(cb)
-    model.ImplReceiversPropertiesGetPropertiesByOptions(cb)
 end
 
 function observability_service:ImplTracesObservabilityServiceTracesGetConfigurations(cb)
@@ -133,14 +117,6 @@ function observability_service:ImplTracesObservabilityServiceTracesSetConfigurat
     model.ImplTracesObservabilityServiceTracesSetConfigurations(cb)
 end
 
-function observability_service:ImplTracesPropertiesGetOptions(cb)
-    model.ImplTracesPropertiesGetOptions(cb)
-end
-
-function observability_service:ImplTracesPropertiesGetPropertiesByOptions(cb)
-    model.ImplTracesPropertiesGetPropertiesByOptions(cb)
-end
-
 function observability_service:ImplMetricsObservabilityServiceMetricsGetConfigurations(cb)
     model.ImplMetricsObservabilityServiceMetricsGetConfigurations(cb)
 end
@@ -149,28 +125,12 @@ function observability_service:ImplMetricsObservabilityServiceMetricsSetConfigur
     model.ImplMetricsObservabilityServiceMetricsSetConfigurations(cb)
 end
 
-function observability_service:ImplMetricsPropertiesGetOptions(cb)
-    model.ImplMetricsPropertiesGetOptions(cb)
-end
-
-function observability_service:ImplMetricsPropertiesGetPropertiesByOptions(cb)
-    model.ImplMetricsPropertiesGetPropertiesByOptions(cb)
-end
-
 function observability_service:ImplLogsObservabilityServiceLogsGetConfigurations(cb)
     model.ImplLogsObservabilityServiceLogsGetConfigurations(cb)
 end
 
 function observability_service:ImplLogsObservabilityServiceLogsSetConfigurations(cb)
     model.ImplLogsObservabilityServiceLogsSetConfigurations(cb)
-end
-
-function observability_service:ImplLogsPropertiesGetOptions(cb)
-    model.ImplLogsPropertiesGetOptions(cb)
-end
-
-function observability_service:ImplLogsPropertiesGetPropertiesByOptions(cb)
-    model.ImplLogsPropertiesGetPropertiesByOptions(cb)
 end
 
 function observability_service:get_bus()
