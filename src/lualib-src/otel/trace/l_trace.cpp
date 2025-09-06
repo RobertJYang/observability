@@ -68,7 +68,7 @@ using Link = std::vector<std::pair<SpanContext, std::map<nostd::string_view, com
 static constexpr size_t MAX_CACHE_SIZE = 15;
 static TracerConfig currentConfig;
 static std::mutex initMutex;
-static bool hasProvider = false;
+static std::atomic<bool> hasProvider{false};
 static std::unordered_map<std::string, std::chrono::steady_clock::time_point> force_sample_map_cache;
 
 class CustomSampler : public sdk_trace::Sampler {
@@ -363,7 +363,7 @@ std::ostream& sout = file;
 static void init_tracer_provider(int max_size=2048, int delay_millies=5000, int export_size=512) 
 {
     std::lock_guard<std::mutex> guard(initMutex);
-    if (hasProvider) {
+    if (hasProvider.load(std::memory_order_acquire)) {
         return;
     }
     Utils::initialize_telemetry();
@@ -381,7 +381,7 @@ static void init_tracer_provider(int max_size=2048, int delay_millies=5000, int 
 
     // 设置为全局Provider
     trace::Provider::SetTracerProvider(std::move(provider));
-    hasProvider = true;
+    hasProvider.store(true, std::memory_order_release);
 }
 
 static int flush(lua_State *L)
@@ -400,7 +400,7 @@ static void init_tracer_provider(int max_size=2048, int delay_millies=5000, int 
     TracerConfig newConfig{max_size, delay_millies, export_size};
     
     // 如果配置没有变化且已经初始化过，则直接返回
-    if (hasProvider && currentConfig == newConfig) {
+    if (hasProvider.load(std::memory_order_acquire) && currentConfig == newConfig) {
         return;
     }
     
@@ -429,7 +429,7 @@ static void init_tracer_provider(int max_size=2048, int delay_millies=5000, int 
     
     // 更新当前配置
     currentConfig = newConfig;
-    hasProvider = true;
+    hasProvider.store(true, std::memory_order_release);
 }
 
 
@@ -456,21 +456,19 @@ static int l_deinit_tracer_provider(lua_State *L)
 {
     std::lock_guard<std::mutex> guard(initMutex);
     
-    if (!hasProvider) {
+    if (!hasProvider.load(std::memory_order_acquire)) {
         return 0;
     }
-    
+    hasProvider.store(false, std::memory_order_release);
     std::shared_ptr<trace::TracerProvider> none;
     trace::Provider::SetTracerProvider(none);
-    
-    hasProvider = false;
     currentConfig = TracerConfig{};
     return 0;
 }
 
 static int get_tracer(lua_State *L)
 {
-    if (!hasProvider) {
+    if (!hasProvider.load(std::memory_order_acquire)) {
         init_tracer_provider();
     }
     const char *name = lua_tostring(L, 1);

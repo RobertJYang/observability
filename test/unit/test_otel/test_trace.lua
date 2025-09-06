@@ -312,4 +312,3 @@ end
 function TestTrace:test_gc()
     collectgarbage('collect')
 end
-

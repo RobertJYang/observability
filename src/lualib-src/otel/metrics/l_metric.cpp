@@ -39,6 +39,7 @@
 namespace Otel {
 namespace metrics_sdk = opentelemetry::sdk::metrics;
 namespace metrics_api = opentelemetry::metrics;
+std::atomic<bool> isInit{false};
 
 class LuaOtelMeterProvider {
 public:
@@ -81,15 +82,15 @@ public:
 #endif
         m_export_interval = export_interval;
         m_export_timeout = export_timeout;
-        m_is_init = true;
+        isInit.store(true, std::memory_order_release);
     }
 
     nostd::shared_ptr<metrics_api::Meter> GetMeter(
         nostd::string_view name, nostd::string_view version, nostd::string_view schema_url)
     {
-        if (!m_is_init) {
+        if (!isInit.load(std::memory_order_acquire)) {
             std::lock_guard<std::recursive_mutex> guard(m_mutex);
-            if (!m_is_init) {
+            if (!isInit.load(std::memory_order_acquire)) {
                 InitMeterProvider();
             }
         }
@@ -98,7 +99,7 @@ public:
 
     void ForceFlush(std::chrono::microseconds timeout)
     {
-        if (!m_is_init) {
+        if (!isInit.load(std::memory_order_acquire)) {
             return;
         }
         static_cast<metrics_sdk::MeterProvider *>(metrics_api::Provider::GetMeterProvider().get())->ForceFlush(timeout);
@@ -116,7 +117,6 @@ public:
 private:
     int m_export_interval = 0;
     int m_export_timeout = 0;
-    bool m_is_init = false;
     std::recursive_mutex m_mutex;
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
     std::ofstream file;
@@ -326,19 +326,19 @@ LuaOtelMeterProvider::LuaOtelMeterProvider()
 
 void LuaOtelMeterProvider::DeInitMeterProvider()
 {
-    if (!m_is_init) {
+    if (!isInit.load(std::memory_order_acquire)) {
         return;
     }
     std::lock_guard<std::recursive_mutex> guard(m_mutex);
-    if (!m_is_init) {
+    if (!isInit.load(std::memory_order_acquire)) {
         return;
     }
+    isInit.store(false, std::memory_order_release);
     m_export_interval = 0;
     m_export_timeout = 0;
     LuaOtelMeter::CleanupMetric();
     std::shared_ptr<metrics_api::MeterProvider> none;
     metrics_api::Provider::SetMeterProvider(none);
-    m_is_init = false;
 }
 
 struct LuaCounter {
@@ -378,6 +378,9 @@ struct LuaCallback {
 
 static int l_get_meter(lua_State *L)
 {
+    if (!isInit.load(std::memory_order_acquire)) {
+        luaL_error(L, "get meter failed, provider has not been initialized");
+    }
     const char *name = luaL_checkstring(L, 1);
     if (name == nullptr || strlen(name) == 0) {
         luaL_error(L, "meter name can not be empty");
@@ -481,6 +484,9 @@ static void validate_unit(lua_State *L, const char *unit)
 
 static int l_create_counter(lua_State *L)
 {
+    if (!isInit.load(std::memory_order_acquire)) {
+        luaL_error(L, "create Counter failed, provider has not been initialized");
+    }
     LuaOtelMeter *lua_meter = (LuaOtelMeter *)luaL_checkudata(L, 1, "Meter");
     const char *name = luaL_checkstring(L, 2);
     validate_name(L, name, "Counter");
@@ -500,6 +506,9 @@ static int l_create_counter(lua_State *L)
 
 static int l_create_updowncounter(lua_State *L)
 {
+    if (!isInit.load(std::memory_order_acquire)) {
+        luaL_error(L, "create UpDownCounter failed, provider has not been initialized");
+    }
     LuaOtelMeter *lua_meter = (LuaOtelMeter *)luaL_checkudata(L, 1, "Meter");
     const char *name = luaL_checkstring(L, 2);
     validate_name(L, name, "UpDownCounter");
@@ -519,6 +528,9 @@ static int l_create_updowncounter(lua_State *L)
 
 static int l_create_histogram(lua_State *L)
 {
+    if (!isInit.load(std::memory_order_acquire)) {
+        luaL_error(L, "create Histogram failed, provider has not been initialized");
+    }
     LuaOtelMeter *lua_meter = (LuaOtelMeter *)luaL_checkudata(L, 1, "Meter");
     const char *name = luaL_checkstring(L, 2);
     validate_name(L, name, "Histogram");
@@ -538,6 +550,9 @@ static int l_create_histogram(lua_State *L)
 
 static int l_create_observable_counter(lua_State *L)
 {
+    if (!isInit.load(std::memory_order_acquire)) {
+        luaL_error(L, "create ObservableCounter failed, provider has not been initialized");
+    }
     LuaOtelMeter *lua_meter = (LuaOtelMeter *)luaL_checkudata(L, 1, "Meter");
     const char *name = luaL_checkstring(L, 2);
     validate_name(L, name, "ObservableCounter");
@@ -558,6 +573,9 @@ static int l_create_observable_counter(lua_State *L)
 
 static int l_create_observable_updowncounter(lua_State *L)
 {
+    if (!isInit.load(std::memory_order_acquire)) {
+        luaL_error(L, "create ObservableUpDownCounter failed, provider has not been initialized");
+    }
     LuaOtelMeter *lua_meter = (LuaOtelMeter *)luaL_checkudata(L, 1, "Meter");
     const char *name = luaL_checkstring(L, 2);
     validate_name(L, name, "ObservableUpDownCounter");
@@ -578,6 +596,9 @@ static int l_create_observable_updowncounter(lua_State *L)
 
 static int l_create_observable_gauge(lua_State *L)
 {
+    if (!isInit.load(std::memory_order_acquire)) {
+        luaL_error(L, "create ObservableGauge failed, provider has not been initialized");
+    }
     LuaOtelMeter *lua_meter = (LuaOtelMeter *)luaL_checkudata(L, 1, "Meter");
     const char *name = luaL_checkstring(L, 2);
     validate_name(L, name, "ObservableGauge");
