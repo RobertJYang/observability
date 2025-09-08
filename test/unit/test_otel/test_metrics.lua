@@ -15,9 +15,7 @@ local function read_file(filename)
 end
 
 function TestMetric:setupClass()
-    metrics.deinit_meter_provider()
-    metrics.init_meter_provider(100, 50)
-    self.meter = metrics.get_meter("test_meter")
+
 end
 
 function TestMetric:teardownClass()
@@ -26,28 +24,30 @@ function TestMetric:teardownClass()
 end
 
 function TestMetric:test_metric()
+    metrics.init_meter_provider(100, 50)
+    local meter = metrics.get_meter("test_meter")
     metrics.set_enabled_metrics({"test_counter", "test_updowncounter", "test_histogram", "test_observable_counter",
         "test_observable_updowncounter", "test_observable_gauge"});
-    local counter = self.meter:create_counter("test_counter")
+    local counter = meter:create_counter("test_counter")
     counter:add(1)
 
-    local updowncounter = self.meter:create_updowncounter("test_updowncounter", "a test updowncounter")
+    local updowncounter = meter:create_updowncounter("test_updowncounter", "a test updowncounter")
     updowncounter:add(-1)
 
-    local histogram = self.meter:create_histogram("test_histogram", "a test histogram")
+    local histogram = meter:create_histogram("test_histogram", "a test histogram")
     histogram:record(2, {containter = 'histogram'})
 
     local observable_counter =
-        self.meter:create_observable_counter("test_observable_counter", "a test observable counter")
+        meter:create_observable_counter("test_observable_counter", "a test observable counter")
     os.execute("sleep 0.2")
     observable_counter:add_callback(function() return 10 end)
 
     local observable_updowncounter =
-        self.meter:create_observable_updowncounter("test_observable_updowncounter", "a test observable updowncounter")
+        meter:create_observable_updowncounter("test_observable_updowncounter", "a test observable updowncounter")
     os.execute("sleep 0.2")
     observable_updowncounter:add_callback(function() return 20 end)
 
-    local observable_gauge = self.meter:create_observable_gauge("test_observable_gauge", "a test observable gauge")
+    local observable_gauge = meter:create_observable_gauge("test_observable_gauge", "a test observable gauge")
     os.execute("sleep 0.2")
     observable_gauge:add_callback(function() return 30 end)
     os.execute("sleep 0.2")
@@ -81,6 +81,7 @@ function TestMetric:test_metric()
 end
 
 function TestMetric:test_metric_error()
+    metrics.init_meter_provider(100, 50)
     local meter = metrics.get_meter("test_meter_error")
     lu.assertErrorMsgContains("name can not be empty", function()
         meter:create_counter("")
@@ -99,16 +100,18 @@ function TestMetric:test_metric_error()
 end
 
 function TestMetric:test_metric_constraint()
+    metrics.init_meter_provider(100, 50)
+    local meter = metrics.get_meter("test_meter")
     -- 仪器未定义
     lu.assertErrorMsgContains("intrument name test_histogram_no is not defined", function()
-        self.meter:create_histogram("test_histogram_no", "a test histogram")
+        meter:create_histogram("test_histogram_no", "a test histogram")
     end)
     -- 仪器类型不符
     lu.assertErrorMsgContains("intrument name test_histogram type mismatch", function()
-        self.meter:create_counter("test_histogram", "a test histogram")
+        meter:create_counter("test_histogram", "a test histogram")
     end)
     -- 缺少必选属性
-    local histogram = self.meter:create_histogram("test_histogram", "a test histogram")
+    local histogram = meter:create_histogram("test_histogram", "a test histogram")
     lu.assertErrorMsgContains("attribute containter is required", function()
         histogram:record(2)
     end)
@@ -120,4 +123,16 @@ function TestMetric:test_metric_constraint()
     histogram:record(2, {containter = 'histogram'})
     histogram:record(2, {containter = 'histogram', containter1 = 'histogram'})
     histogram:record(2, {containter = 'histogram', containter1 = 'histogram', containter2 = 'histogram'})
+end
+
+function TestMetric:test_lock()
+    metrics.deinit_meter_provider()
+    local meter
+    lu.assertErrorMsgContains("get meter failed, provider has not been initialized", function()
+        meter = metrics.get_meter("test_meter")
+    end)
+    metrics.init_meter_provider(100, 50)
+    meter = metrics.get_meter("test_meter")
+    lu.assertNotIsNil(meter)
+    meter:flush()
 end

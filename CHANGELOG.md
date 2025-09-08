@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.12] - 2025-9-6
+- 解决GetMeter和GetTracer时没有初始化provider导致的coredump
+
 ## [1.90.11] - 2025-9-3
 - 删除自动生成代码冗余信息
 
