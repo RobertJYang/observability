@@ -11,6 +11,7 @@ local cert_file = cert_dir .. '/SSL.key'
 local vos = require 'utils.vos'
 local file_sec = require 'utils.file'
 local policy_config = require 'mdb_server.policy_config'
+local client = require 'observability.client'
 
 TestMock = {}
 
@@ -97,9 +98,34 @@ function TestMock:test_generate_identity_config()
 end
 
 function TestMock:test_set_logs_config()
+    client.GetDashboardObservabilityLogsObject = function ()
+        return nil
+    end
     local config = {Enabled = true}
     local ok = pcall(function ()
         policy_config:set_logs_config(config)
     end)
-    assert(ok)
+    assert(not ok)
+end
+
+function TestMock:test_set_metrics_config()
+    client.GetDashboardObservabilityMetricsObject = function ()
+        return nil
+    end
+    local config = {ExportIntervalSeconds = 10}
+    local ok = pcall(function ()
+        policy_config:set_metrics_config(config)
+    end)
+    assert(not ok)
+end
+
+function TestMock:test_set_traces_config()
+    client.GetDashboardObservabilityTracesObject = function ()
+        return nil
+    end
+    local config = {SamplingRate = 0.5}
+    local ok = pcall(function ()
+        policy_config:set_traces_config(config)
+    end)
+    assert(not ok)
 end
