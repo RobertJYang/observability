@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.14] - 2025-9-18
+- 优化opentelemetry版本号配置
+
 ## [1.90.13] - 2025-9-17
 - 优化opentelemetry版本号配置
 
