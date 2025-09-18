@@ -2,7 +2,7 @@
     "name": "observability",
     "type": "application",
     "deployConfig": "om_priv.service",
-    "version": "1.90.13",
+    "version": "1.90.14",
     "author": "Huawei",
     "license": "Mulan PSL v2",
     "description": " ",
@@ -26,7 +26,7 @@
                 "conan": "mdb_interface/[>=1.80.1]"
             },
             {
-                "conan": "opentelemetry/1.13.0.014"
+                "conan": "opentelemetry/1.13.0.015"
             }
         ]
     },
