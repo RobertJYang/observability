@@ -1,7 +1,10 @@
 # Changelog
 All notable changes to this project will be documented in this file.
-## [1.90.15] - 2025-9-18
+## [1.90.16] - 2025-9-20
 - 属性设置异常分支防护
+
+## [1.90.15] - 2025-9-20
+- observability适配conan2
 
 ## [1.90.14] - 2025-9-18
 - 优化opentelemetry版本号配置
