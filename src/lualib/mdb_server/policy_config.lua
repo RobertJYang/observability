@@ -96,7 +96,9 @@ local function set_sampling_rate(traces_obj, data)
     local sampling_rate = tonumber(data)
     if not sampling_rate or sampling_rate < 0.0 or sampling_rate > 1.0 then
         log:error("Set traces sampling rate to %s failed, parameter is out of range", data)
-        return
+        log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
+            MODULE_NAME, "Set traces sampling rate to %s failed", data)
+        error(base_messages.PropertyValueFormatError(data, "Traces/SamplingRate"))
     end
 
     -- 检查采样率设置位数最多到小数点后六位
@@ -105,7 +107,7 @@ local function set_sampling_rate(traces_obj, data)
         log:error("Set traces sampling rate to %s failed, parameter is out of range", data)
         log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
             MODULE_NAME, "Set traces sampling rate to %s failed", data)
-        return
+        error(base_messages.PropertyValueFormatError(data, "Traces/SamplingRate"))
     end
 
     if sampling_rate ~= traces_obj.SamplingRate then
@@ -114,6 +116,7 @@ local function set_sampling_rate(traces_obj, data)
             log:error("Set traces sampling rate to %s failed, err:%s", data, err)
             log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
                 MODULE_NAME, "Set traces sampling rate to %s failed", data)
+            error(base_messages.InternalError())
         else
             log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
                 MODULE_NAME, "Set traces sampling rate to %s successfully", data)
@@ -129,7 +132,9 @@ local function set_sampling_policy(traces_obj, data)
         policy = 2
     else
         log:error("Set traces sampling policy to %s failed", data)
-        return
+        log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
+            MODULE_NAME, "Set traces sampling policy to %s failed", data)
+        error(base_messages.PropertyValueNotInList(data, "Traces/SamplingPolicy"))
     end
 
     if policy ~= traces_obj.SamplingPolicy then
@@ -138,6 +143,7 @@ local function set_sampling_policy(traces_obj, data)
             log:error("Set traces sampling policy to %s failed, err:%s", data, err)
             log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
                 MODULE_NAME, "Set traces sampling policy to %s failed", data)
+            error(base_messages.InternalError())
         else
             log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
                 MODULE_NAME, "Set traces sampling policy to %s successfully", data)
@@ -155,7 +161,9 @@ local function set_sampling_level(traces_obj, data)
         level = 3
     else
         log:error("Set traces sampling level to %s failed", data)
-        return
+        log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
+            MODULE_NAME, "Set traces sampling level to %s failed", data)
+        error(base_messages.PropertyValueNotInList(data, "Traces/SamplingLevel"))
     end
 
     if level ~= traces_obj.SamplingLevel then
@@ -164,6 +172,7 @@ local function set_sampling_level(traces_obj, data)
             log:error("Set traces sampling level to %s failed, err:%s", data, err)
             log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
                 MODULE_NAME, "Set traces sampling level to %s failed", data)
+            error(base_messages.InternalError())
         else
             log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
                 MODULE_NAME, "Set traces sampling level to %s successfully", data)
@@ -175,7 +184,9 @@ local function set_traces_export_interval(traces_obj, data)
     local interval = tonumber(data)
     if not interval or interval < 2 or interval > 60 then
         log:error("Set traces export interval to %s failed", data)
-        return
+        log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
+            MODULE_NAME, "Set traces export interval to %s failed", data)
+        error(base_messages.PropertyValueFormatError(data, "Traces/ExportIntervalSeconds"))
     end
 
     if interval ~= traces_obj.ExportIntervalSeconds then
@@ -184,6 +195,7 @@ local function set_traces_export_interval(traces_obj, data)
             log:error("Set traces export interval to %s failed, err:%s", data, err)
             log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
                 MODULE_NAME, "Set traces export interval to %s failed", data)
+            error(base_messages.InternalError())
         else
             log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
                 MODULE_NAME, "Set traces export interval to %s successfully", data)
@@ -196,6 +208,9 @@ local function set_metrics_export_interval(metrics_obj, data)
     local interval = tonumber(data)
     if not interval or interval < 5 or interval > 3600 then
         log:error("Set metrics export interval to %s failed", data)
+        log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
+            MODULE_NAME, "Set metrics export interval to %s failed", data)
+        error(base_messages.PropertyValueFormatError(data, "Metrics/ExportIntervalSeconds"))
         return
     end
 
@@ -205,6 +220,7 @@ local function set_metrics_export_interval(metrics_obj, data)
             log:error("Set metrics export interval to %s failed, err:%s", data, err)
             log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
                 MODULE_NAME, "Set metrics export interval to %s failed", data)
+            error(base_messages.InternalError())
         else
             log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
                 MODULE_NAME, "Set metrics export interval to %s successfully", data)
@@ -218,6 +234,8 @@ local function set_activated_metrics(metrics_obj, data)
         local activated_metrics = utils.split(data, ',')
         for i = 1, #activated_metrics do
             if not utils.array_contains(SUPPORTED_METRICS, activated_metrics[i]) then
+                log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
+                    MODULE_NAME, "Set activated metrics to %s failed", data)
                 error(base_messages.PropertyValueNotInList(activated_metrics[i],
                     "Metrics/ActivatedMetrics/" .. (i - 1)))
             end
@@ -231,6 +249,7 @@ local function set_activated_metrics(metrics_obj, data)
             log:error("Set activated metrics to %s failed, err:%s", data, err)
             log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
                 MODULE_NAME, "Set activated metrics to %s failed", data)
+            error(base_messages.InternalError())
         else
             log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
                 MODULE_NAME, "Set activated metrics to %s successfully", data)
@@ -241,12 +260,19 @@ end
 ----------------   logs配置设置   -------------------------
 local function set_logs_enabled(logs_obj, data)
     local enabled = convert_string_to_boolean(data)
+    if enabled == nil then
+        log:error("Set logs enabled to %s failed", data)
+        log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
+            MODULE_NAME, "Set logs collection status failed")
+        error(base_messages.PropertyValueFormatError(data, "Logs/Enabled"))
+    end
     if enabled ~= logs_obj.Enabled then
         local ret, err = logs_obj:set_property("Enabled", enabled)
         if ret ~= 0 then
             log:error("%s logs collection failed, err:%s", enabled and 'Enable' or 'Disable', err)
             log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
                 MODULE_NAME, "%s logs collection failed", enabled and 'Enable' or 'Disable')
+            error(base_messages.InternalError())
         else
             log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
                 MODULE_NAME, "%s logs collection successfully", enabled and 'Enable' or 'Disable')
@@ -258,7 +284,9 @@ local function set_logs_export_interval(logs_obj, data)
     local interval = tonumber(data)
     if not interval or interval < 2 or interval > 60 then
         log:error("Set logs export interval to %s failed", data)
-        return
+        log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
+            MODULE_NAME, "Set logs export interval to %s failed", data)
+        error(base_messages.PropertyValueFormatError(data, "Logs/ExportIntervalSeconds"))
     end
 
     if interval ~= logs_obj.ExportIntervalSeconds then
@@ -295,7 +323,9 @@ function module:set_traces_config(config)
     local traces_obj = client:GetDashboardObservabilityTracesObject()
     if not traces_obj then
         log:error("Get Dashboard traces obj failed")
-        return
+        log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
+            MODULE_NAME, "Set traces config failed")
+        error(base_messages.InternalError())
     end
 
     if config.SamplingRate and config.SamplingRate ~= 'nil' then
@@ -333,6 +363,9 @@ function module:set_metrics_config(config)
     local metrics_obj = client:GetDashboardObservabilityMetricsObject()
     if not metrics_obj then
         log:error("Get Dashboard metrics obj failed")
+        log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
+            MODULE_NAME, "Set metrics config failed")
+        error(base_messages.InternalError())
         return
     end
 
@@ -363,7 +396,9 @@ function module:set_logs_config(config)
     local logs_obj = client:GetDashboardObservabilityLogsObject()
     if not logs_obj then
         log:error("Get Dashboard logs obj failed")
-        return
+        log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
+            MODULE_NAME, "Set logs collection config failed")
+        error(base_messages.InternalError())
     end
 
     if config.Enabled and config.Enabled ~= 'nil' then

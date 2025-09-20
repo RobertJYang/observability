@@ -204,14 +204,36 @@ local function test_set_traces_config(bus)
         bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Traces',
             'bmc.kepler.ObservabilityService.Traces', 'SetConfigurations', 'a{ss}a{ss}', ctx, traces_config)
     end)
-    assert(ok)
-
+    assert(not ok)
     traces_config.SamplingRate = "0.1111111"
+
     ok = pcall(function()
         bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Traces',
             'bmc.kepler.ObservabilityService.Traces', 'SetConfigurations', 'a{ss}a{ss}', ctx, traces_config)
     end)
-    assert(ok)
+    assert(not ok)
+    traces_config.SamplingRate = "0.1"
+
+    ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Traces',
+            'bmc.kepler.ObservabilityService.Traces', 'SetConfigurations', 'a{ss}a{ss}', ctx, traces_config)
+    end)
+    assert(not ok)
+    traces_config.SamplingPolicy = "Fixed"
+
+    ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Traces',
+            'bmc.kepler.ObservabilityService.Traces', 'SetConfigurations', 'a{ss}a{ss}', ctx, traces_config)
+    end)
+    assert(not ok)
+    traces_config.SamplingLevel = "Component"
+
+    ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Traces',
+            'bmc.kepler.ObservabilityService.Traces', 'SetConfigurations', 'a{ss}a{ss}', ctx, traces_config)
+    end)
+    assert(not ok)
+    traces_config.ExportIntervalSeconds = "10"
 end
 
 local function test_set_metrics_config(bus)
@@ -231,6 +253,13 @@ local function test_set_metrics_config(bus)
         ExportIntervalSeconds = "3601",
         ActivatedMetrics = "bmc.hw.test.accessor"
     }
+    ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Metrics',
+            'bmc.kepler.ObservabilityService.Metrics', 'SetConfigurations', 'a{ss}a{ss}', ctx, metrics_config)
+    end)
+    assert(not ok)
+    metrics_config.ExportIntervalSeconds = "60"
+
     ok = pcall(function()
         bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Metrics',
             'bmc.kepler.ObservabilityService.Metrics', 'SetConfigurations', 'a{ss}a{ss}', ctx, metrics_config)
@@ -259,7 +288,15 @@ local function test_set_logs_config(bus)
         bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Logs',
             'bmc.kepler.ObservabilityService.Logs', 'SetConfigurations', 'a{ss}a{ss}', ctx, logs_config)
     end)
-    assert(ok)
+    assert(not ok)
+    logs_config.ExportIntervalSeconds = "60"
+
+    logs_config.Enabled = "aaa"
+    ok = pcall(function()
+        bus:call('bmc.kepler.observability', '/bmc/kepler/ObservabilityService/Logs',
+            'bmc.kepler.ObservabilityService.Logs', 'SetConfigurations', 'a{ss}a{ss}', ctx, logs_config)
+    end)
+    assert(not ok)
 end
 
 local function test_export_policy_config(bus)
