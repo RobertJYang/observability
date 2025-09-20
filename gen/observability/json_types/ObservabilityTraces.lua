@@ -51,8 +51,7 @@ TExportIntervalSeconds.struct = {{name = 'ExportIntervalSeconds', is_array = fal
 function TExportIntervalSeconds:validate(prefix, errs, need_convert)
     prefix = prefix or ''
 
-    validate.Optional(prefix .. 'ExportIntervalSeconds', self.ExportIntervalSeconds,
-        'uint32', false, errs, need_convert)
+    validate.Optional(prefix .. 'ExportIntervalSeconds', self.ExportIntervalSeconds, 'uint32', false, errs, need_convert)
 
     TExportIntervalSeconds:remove_error_props(errs, self)
     validate.CheckUnknowProperty(self, TExportIntervalSeconds.proto_property, errs, need_convert)

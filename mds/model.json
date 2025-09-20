@@ -57,7 +57,7 @@
             "bmc.kepler.ObservabilityService.Receiver": {
                 "properties": {
                     "ReceiverId": {
-                        "ReceiverId": {
+                        "privilege": {
                             "read": ["ReadOnly"]
                         },
                         "usage": [
