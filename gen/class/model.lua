@@ -121,6 +121,7 @@ local Receivers = {
                 ['default'] = 0,
                 ['usage'] = {'PoweroffPer'},
                 ['primaryKey'] = true,
+                ['privilege'] = {['read'] = {'ReadOnly'}},
                 ['validator'] = receiver_intf_types.ReceiverId
             },
             ['Enabled'] = {
@@ -197,6 +198,7 @@ local Receivers = {
             },
             ['privileges'] = {
                 ['props'] = {
+                    ['ReceiverId'] = {['read'] = privilege.ReadOnly},
                     ['Enabled'] = {['read'] = privilege.ReadOnly, ['write'] = privilege.DiagnoseMgmt},
                     ['Address'] = {['read'] = privilege.ReadOnly, ['write'] = privilege.DiagnoseMgmt},
                     ['Port'] = {['read'] = privilege.ReadOnly, ['write'] = privilege.DiagnoseMgmt},

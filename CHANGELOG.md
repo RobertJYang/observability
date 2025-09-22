@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.17] - 2025-9-20
+- 修复组件模型配置错误
+
 ## [1.90.16] - 2025-9-20
 - 属性设置异常分支防护
 
