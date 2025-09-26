@@ -24,12 +24,16 @@
 #include <opentelemetry/sdk/resource/resource.h>
 
 #include <cmath>
+#include <random>
+#include <array>
 
 #include <opentelemetry/sdk/trace/sampler.h>
 #include <opentelemetry/sdk/trace/samplers/parent.h>
 #include <opentelemetry/sdk/trace/samplers/always_on.h>
 #include <opentelemetry/sdk/trace/samplers/always_off.h>
 #include <opentelemetry/sdk/trace/samplers/trace_id_ratio.h>
+#include <opentelemetry/trace/trace_id.h>
+#include <opentelemetry/nostd/span.h>
 
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
 #include <opentelemetry/exporters/ostream/span_exporter_factory.h>
@@ -162,6 +166,18 @@ private:
     std::unordered_map<double, std::shared_ptr<sdk_trace::TraceIdRatioBasedSampler>> ratio_sampler_cache;
     std::mutex ratio_cache_mutex;
 };
+
+// 获取全局采样器实例（线程安全，仅初始化一次）
+static std::shared_ptr<CustomSampler> get_global_sampler() {
+    static std::once_flag init_flag;
+    static std::shared_ptr<CustomSampler> sampler;
+    
+    std::call_once(init_flag, [&]() {
+        sampler = std::make_shared<CustomSampler>();
+    });
+    
+    return sampler;
+}
 
 struct LuaTracer {
     nostd::shared_ptr<trace::Tracer> tracer;
@@ -373,11 +389,8 @@ static void init_tracer_provider(int max_size=2048, int delay_millies=5000, int 
     auto processor = std::unique_ptr<sdk_trace::SpanProcessor>(
         new sdk_trace::SimpleSpanProcessor(std::move(exporter)));
 
-    // 自定义采样器
-    auto sampler = std::make_unique<CustomSampler>();
-
     // 创建TracerProvider
-    auto provider = sdk_trace::TracerProviderFactory::Create(std::move(processor), std::move(sampler));
+    auto provider = sdk_trace::TracerProviderFactory::Create(std::move(processor));
 
     // 设置为全局Provider
     trace::Provider::SetTracerProvider(std::move(provider));
@@ -418,11 +431,8 @@ static void init_tracer_provider(int max_size=2048, int delay_millies=5000, int 
     // 创建处理器
     auto processor = sdk_trace::BatchSpanProcessorFactory::Create(std::move(exporter), options);
 
-    // 自定义采样器
-    auto sampler = std::make_unique<CustomSampler>();
-    
     // 创建TracerProvider
-    auto provider = sdk_trace::TracerProviderFactory::Create(std::move(processor), std::move(sampler));
+    auto provider = sdk_trace::TracerProviderFactory::Create(std::move(processor));
 
     // 设置为全局Provider
     trace::Provider::SetTracerProvider(std::move(provider));
@@ -498,15 +508,17 @@ static int lua_tracer_gc(lua_State *L) {
 }
 
 // 解析 parent 字段
-static void parse_parent(lua_State *L, StartSpanOptions &options) {
+static SpanContext parse_parent(lua_State *L, StartSpanOptions &options) {
     lua_getfield(L, 4, "parent");
+    SpanContext parent_ctx = SpanContext::GetInvalid();
     if (!lua_isnil(L, -1)) {
-        SpanContext parent_ctx = restore_context(L, -1);
+        parent_ctx = restore_context(L, -1);
         if (parent_ctx.IsValid()) {
             options.parent = parent_ctx;
         }
     }
     lua_pop(L, 1);
+    return parent_ctx;
 }
 
 // 解析 kind 字段
@@ -592,19 +604,53 @@ static void parse_ratio(lua_State *L, AttributeMap &attributes) {
 }
 
 // options格式 {parent = parent_ctx, kind = 'Server', ratio = 0.5, force_sample = true}
-static void parse_options(lua_State *L, StartSpanOptions &options, AttributeMap &attributes, const char* span_name) 
+static SpanContext parse_options(lua_State *L, StartSpanOptions &options, AttributeMap &attributes, const char* span_name) 
 {
     if (!lua_istable(L, 4)) {
         options.kind = SpanKind::kInternal;
-        return;
+        return SpanContext::GetInvalid();
     }
     
-    parse_parent(L, options);
+    SpanContext parent_ctx = parse_parent(L, options);
     parse_kind(L, options);
     bool force_sample = parse_force_sample(L, attributes, span_name);
     if (!force_sample) {
         parse_ratio(L, attributes);
     }
+    return parent_ctx;
+}
+
+static opentelemetry::trace::TraceId GenerateRandomTraceId() {
+    std::array<uint8_t, 16> bytes;
+    std::random_device rd;
+    std::mt19937 gen(rd());
+    std::uniform_int_distribution<uint16_t> dis(0, 255);
+    for (auto &b : bytes) {
+        b = static_cast<uint8_t>(dis(gen));
+    }
+
+    opentelemetry::nostd::span<const uint8_t, 16> span(bytes.data(), 16);
+    return opentelemetry::trace::TraceId(span);
+}
+
+static bool check_span_sample(lua_State *L, const char *name, SpanContext parent_ctx, StartSpanOptions &options, AttributeMap &attributes) {
+    auto sampler = get_global_sampler();
+    opentelemetry::trace::TraceId trace_id;
+    if (parent_ctx.IsValid()) {
+        trace_id = parent_ctx.trace_id();
+    } else {
+        trace_id = GenerateRandomTraceId();
+    }
+    std::vector<std::pair<SpanContext, AttributeMap>> empty_links;
+    auto result = sampler->ShouldSample(
+        parent_ctx,
+        trace_id,
+        nostd::string_view(name),
+        options.kind,
+        opentelemetry::common::KeyValueIterableView<AttributeMap>(attributes),
+        opentelemetry::trace::SpanContextKeyValueIterableView<std::vector<std::pair<SpanContext, AttributeMap>>>(empty_links)
+    );
+    return result.decision != sdk_trace::Decision::DROP;
 }
 
 static int start_span(lua_State *L)
@@ -619,8 +665,12 @@ static int start_span(lua_State *L)
     Utils::get_attributes(L, attributes, 3);
 
     trace::StartSpanOptions options;
-    parse_options(L, options, attributes, name);
+    SpanContext parent_ctx = parse_options(L, options, attributes, name);
 
+    if (!check_span_sample(L, name, parent_ctx, options, attributes)) {
+        lua_pushnil(L);
+        return 1;
+    }
     auto span = lua_tracer->tracer->StartSpan(name, attributes, options);
     void* mem = lua_newuserdata(L, sizeof(LuaSpan));
     LuaSpan* udata = new (mem) LuaSpan();
