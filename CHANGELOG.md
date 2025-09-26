@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.19] - 2025-9-26
+- 提前处理span采样逻辑
+
 ## [1.90.18] - 2025-9-24
 - 修复测试报文构造发送失败问题
 

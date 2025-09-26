@@ -272,12 +272,10 @@ function TestTrace:test_sampling_ratio()
     local span4 = self.tracer:start_span("test_ratio_1", {}, {specified_ratio = 1.0, kind = "Internal"})
     
     -- 验证采样结果
-    lu.assertNotIsNil(span1)
-    lu.assertIsFalse(span1:is_recording())
+    lu.assertNil(span1)
     lu.assertNotIsNil(span2)
     lu.assertNotIsNil(span3)
-    lu.assertNotIsNil(span4)
-    lu.assertIsFalse(span4:is_recording())
+    lu.assertNil(span4)
     span2:finish()
     span3:finish()
 end
