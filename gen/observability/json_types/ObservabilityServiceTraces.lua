@@ -18,6 +18,53 @@ local mdb = require 'mc.mdb'
 
 local ObservabilityServiceTraces = {}
 
+---@class ObservabilityServiceTraces.SupportedSamplingRate
+---@field SupportedSamplingRate number[]
+local TSupportedSamplingRate = {}
+TSupportedSamplingRate.__index = TSupportedSamplingRate
+TSupportedSamplingRate.group = {}
+
+local function TSupportedSamplingRate_from_obj(obj)
+    return setmetatable(obj, TSupportedSamplingRate)
+end
+
+function TSupportedSamplingRate.new(SupportedSamplingRate)
+    return TSupportedSamplingRate_from_obj({SupportedSamplingRate = SupportedSamplingRate})
+end
+---@param obj ObservabilityServiceTraces.SupportedSamplingRate
+function TSupportedSamplingRate:init_from_obj(obj)
+    self.SupportedSamplingRate = obj.SupportedSamplingRate
+end
+
+function TSupportedSamplingRate:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TSupportedSamplingRate.group)
+end
+
+TSupportedSamplingRate.from_obj = TSupportedSamplingRate_from_obj
+
+TSupportedSamplingRate.proto_property = {'SupportedSamplingRate'}
+
+TSupportedSamplingRate.default = {{}}
+
+TSupportedSamplingRate.struct = {{name = 'SupportedSamplingRate', is_array = true, struct = nil}}
+
+function TSupportedSamplingRate:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.OptionalArray(prefix .. 'SupportedSamplingRate', self.SupportedSamplingRate, 'double', true, errs,
+        need_convert)
+
+    TSupportedSamplingRate:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TSupportedSamplingRate.proto_property, errs, need_convert)
+    return self
+end
+
+function TSupportedSamplingRate:unpack(_)
+    return self.SupportedSamplingRate
+end
+
+ObservabilityServiceTraces.SupportedSamplingRate = TSupportedSamplingRate
+
 ---@class ObservabilityServiceTraces.SetConfigurationsRsp
 local TSetConfigurationsRsp = {}
 TSetConfigurationsRsp.__index = TSetConfigurationsRsp
@@ -251,9 +298,10 @@ end
 
 ObservabilityServiceTraces.GetConfigurationsRsp = TGetConfigurationsRsp
 
-ObservabilityServiceTraces.interface = mdb.register_interface('bmc.kepler.ObservabilityService.Traces', {}, {
-    GetConfigurations = {'a{ss}', 'a{ss}', TGetConfigurationsReq, TGetConfigurationsRsp},
-    SetConfigurations = {'a{ss}a{ss}', '', TSetConfigurationsReq, TSetConfigurationsRsp}
-}, {})
+ObservabilityServiceTraces.interface = mdb.register_interface('bmc.kepler.ObservabilityService.Traces',
+    {SupportedSamplingRate = {'ad', {}, true, nil, false}}, {
+        GetConfigurations = {'a{ss}', 'a{ss}', TGetConfigurationsReq, TGetConfigurationsRsp},
+        SetConfigurations = {'a{ss}a{ss}', '', TSetConfigurationsReq, TSetConfigurationsRsp}
+    }, {})
 
 return ObservabilityServiceTraces

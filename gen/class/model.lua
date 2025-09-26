@@ -220,7 +220,15 @@ local Receivers = {
 
 local Traces = {
     ['mdb_prop_configs'] = {
-        ['bmc.kepler.ObservabilityService.Traces'] = {},
+        ['bmc.kepler.ObservabilityService.Traces'] = {
+            ['SupportedSamplingRate'] = {
+                ['baseType'] = 'Double[]',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['privilege'] = {['read'] = {'ReadOnly'}},
+                ['validator'] = observability_service_traces_intf_types.SupportedSamplingRate
+            }
+        },
         ['bmc.kepler.Object.Properties'] = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
@@ -257,8 +265,11 @@ local Traces = {
     ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/ObservabilityService/Traces'),
     ['new_mdb_objects'] = mdb.new_objects_builder({
         ['bmc.kepler.ObservabilityService.Traces'] = {
-            ['property_defaults'] = {},
+            ['property_defaults'] = {
+                ['SupportedSamplingRate'] = observability_service_traces_intf_types.SupportedSamplingRate.default[1]
+            },
             ['privileges'] = {
+                ['props'] = {['SupportedSamplingRate'] = {['read'] = privilege.ReadOnly}},
                 ['methods'] = {
                     ['GetConfigurations'] = privilege.ReadOnly,
                     ['SetConfigurations'] = privilege.DiagnoseMgmt

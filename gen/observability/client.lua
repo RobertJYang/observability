@@ -543,6 +543,25 @@ function observability_client:PCertificateServiceCertificateServiceSetCSRPropert
     end)
 end
 
+---@param Usage string
+---@param Certificates string[]
+---@return CertificateService.BackupCertificateRsp
+function observability_client:CertificateServiceCertificateServiceBackupCertificate(ctx, Usage, Certificates)
+    local req = CertificateService.BackupCertificateReq.new(Usage, Certificates):validate()
+    local obj = self:GetCertificateServiceCertificateServiceObject()
+
+    return CertificateService.BackupCertificateRsp.new(obj:BackupCertificate(ctx, req:unpack(true)))
+end
+
+function observability_client:PCertificateServiceCertificateServiceBackupCertificate(ctx, Usage, Certificates)
+    return pcall(function()
+        local req = CertificateService.BackupCertificateReq.new(Usage, Certificates):validate()
+        local obj = self:GetCertificateServiceCertificateServiceObject()
+
+        return CertificateService.BackupCertificateRsp.new(obj:BackupCertificate(ctx, req:unpack(true)))
+    end)
+end
+
 function observability_client:ctor()
     self.signal_slots = {}
 end

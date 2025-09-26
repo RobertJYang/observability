@@ -129,3 +129,44 @@ function TestMock:test_set_traces_config()
     end)
     assert(not ok)
 end
+
+function TestMock:test_service_control()
+    local ok = pcall(function ()
+        self.control:is_service_alive('')
+    end)
+    assert(ok)
+
+    ok = pcall(function ()
+        self.control:start_fluent_bit_service('')
+    end)
+    assert(ok)
+
+    ok = pcall(function ()
+        self.control:stop_fluent_bit_service('')
+    end)
+    assert(ok)
+
+    vos.system_s = function(...)
+        return -1
+    end
+
+    ok = pcall(function ()
+        self.control:start_fluent_bit_service('')
+    end)
+    assert(ok)
+
+    ok = pcall(function ()
+        self.control:start_fluent_bit_service('fluent-bit')
+    end)
+    assert(ok)
+
+    ok = pcall(function ()
+        self.control:stop_fluent_bit_service('fluent-bit')
+    end)
+    assert(ok)
+
+    ok = pcall(function ()
+        self.control:fluent_bit_service_restart()
+    end)
+    assert(ok)
+end
