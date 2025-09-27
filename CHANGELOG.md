@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.21] - 2025-9-27
+- 支持指标未开启时不添加数据
+
 ## [1.90.20] - 2025-9-27
 - 将fluent-bit启动交由systemd控制
 
