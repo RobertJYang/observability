@@ -476,6 +476,99 @@ end
 
 CertificateService.CertOverdueWarnDays = TCertOverdueWarnDays
 
+---@class CertificateService.BackupCertificateRsp
+local TBackupCertificateRsp = {}
+TBackupCertificateRsp.__index = TBackupCertificateRsp
+TBackupCertificateRsp.group = {}
+
+local function TBackupCertificateRsp_from_obj(obj)
+    return setmetatable(obj, TBackupCertificateRsp)
+end
+
+function TBackupCertificateRsp.new()
+    return TBackupCertificateRsp_from_obj({})
+end
+---@param obj CertificateService.BackupCertificateRsp
+function TBackupCertificateRsp:init_from_obj(obj)
+
+end
+
+function TBackupCertificateRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TBackupCertificateRsp.group)
+end
+
+TBackupCertificateRsp.from_obj = TBackupCertificateRsp_from_obj
+
+TBackupCertificateRsp.proto_property = {}
+
+TBackupCertificateRsp.default = {}
+
+TBackupCertificateRsp.struct = {}
+
+function TBackupCertificateRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    TBackupCertificateRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TBackupCertificateRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TBackupCertificateRsp:unpack(_)
+end
+
+CertificateService.BackupCertificateRsp = TBackupCertificateRsp
+
+---@class CertificateService.BackupCertificateReq
+---@field Usage string
+---@field Certificates string[]
+local TBackupCertificateReq = {}
+TBackupCertificateReq.__index = TBackupCertificateReq
+TBackupCertificateReq.group = {}
+
+local function TBackupCertificateReq_from_obj(obj)
+    return setmetatable(obj, TBackupCertificateReq)
+end
+
+function TBackupCertificateReq.new(Usage, Certificates)
+    return TBackupCertificateReq_from_obj({Usage = Usage, Certificates = Certificates})
+end
+---@param obj CertificateService.BackupCertificateReq
+function TBackupCertificateReq:init_from_obj(obj)
+    self.Usage = obj.Usage
+    self.Certificates = obj.Certificates
+end
+
+function TBackupCertificateReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TBackupCertificateReq.group)
+end
+
+TBackupCertificateReq.from_obj = TBackupCertificateReq_from_obj
+
+TBackupCertificateReq.proto_property = {'Usage', 'Certificates'}
+
+TBackupCertificateReq.default = {'', {}}
+
+TBackupCertificateReq.struct = {
+    {name = 'Usage', is_array = false, struct = nil}, {name = 'Certificates', is_array = true, struct = nil}
+}
+
+function TBackupCertificateReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'Usage', self.Usage, 'string', false, errs, need_convert)
+    validate.OptionalArray(prefix .. 'Certificates', self.Certificates, 'string', false, errs, need_convert)
+
+    TBackupCertificateReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TBackupCertificateReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TBackupCertificateReq:unpack(_)
+    return self.Usage, self.Certificates
+end
+
+CertificateService.BackupCertificateReq = TBackupCertificateReq
+
 ---@class CertificateService.SetCSRPropertyRsp
 local TSetCSRPropertyRsp = {}
 TSetCSRPropertyRsp.__index = TSetCSRPropertyRsp
@@ -2208,7 +2301,8 @@ CertificateService.interface = mdb.register_interface('bmc.kepler.CertificateSer
     ImportCRL = {'a{ss}ssu', 'u', TImportCRLReq, TImportCRLRsp},
     GetCSRContent = {'a{ss}', 'is', TGetCSRContentReq, TGetCSRContentRsp},
     GetCSRProperty = {'a{ss}s', 's', TGetCSRPropertyReq, TGetCSRPropertyRsp},
-    SetCSRProperty = {'a{ss}a{ss}', '', TSetCSRPropertyReq, TSetCSRPropertyRsp}
+    SetCSRProperty = {'a{ss}a{ss}', '', TSetCSRPropertyReq, TSetCSRPropertyRsp},
+    BackupCertificate = {'a{ss}sas', '', TBackupCertificateReq, TBackupCertificateRsp}
 }, {})
 
 return CertificateService

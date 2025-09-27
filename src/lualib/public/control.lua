@@ -15,10 +15,7 @@ local class = require 'mc.class'
 local log = require 'mc.logging'
 local file_sec = require 'utils.file'
 local vos = require 'utils.vos'
-local mc_utils = require 'mc.utils'
-local safe_close = mc_utils.safe_close_file
 local m_config = require 'public.config'
-local defs = require 'public.defs'
 
 local FLUENT_BIT_SERVICE_NAME = 'fluent-bit'
 local FLUENT_BIT_STATE_STOP = 0
@@ -33,24 +30,12 @@ local m = class()
 function m:ctor(db)
     self.db = db
     self.config = m_config.new(self.db)
-    self.failed_times = 0
     self.state = FLUENT_BIT_STATE_START
 end
 
 function m:init()
     -- 监控fluent-bit进程状态
     skynet.fork_loop({count = 0}, self.monitor, self)
-end
-
-function m:log_error(...)
-    if self.failed_times >= 0xffffffff then
-        self.failed_times = 0
-    end
-
-    if self.failed_times <= 200 and self.failed_times % 10 == 0 then
-        log:error(...)
-    end
-    self.failed_times = self.failed_times + 1
 end
 
 function m:monitor()
@@ -89,69 +74,41 @@ local function is_service_name_valid(service_name)
 end
 
 -- 判断fluent-bit是否运行
-function m:is_service_alive(service_name, pid_path)
+function m:is_service_alive(service_name)
     if not is_service_name_valid(service_name) then
-        self:log_error("The service name is invalid")
+        log:error("The service name is invalid")
         return false
     end
 
-    local pid_file = file_sec.open_s(pid_path, 'r')
-    if pid_file == nil then
+    local ok, ret = pcall(vos.popen_s, string.format("/bin/systemctl is-active %s", service_name))
+    if not ok then
+        log:error("Check the active status of service(%s) failed", service_name)
         return false
     end
 
-    local pid = safe_close(pid_file, function ()
-        return pid_file:read("*l")
-    end)
-
-    if pid == nil or #pid == 0 then
+    if string.sub(ret, 1, string.len('active')) ~= 'active' then
         return false
     end
 
-    local cmdline_path = string.format('/proc/%s/cmdline', pid)
-    local proc_cmdline = file_sec.open_s(cmdline_path, 'r')
-    if proc_cmdline == nil then
-        return false
-    end
-
-    local cmdline = safe_close(proc_cmdline, function()
-        return proc_cmdline:read('a')
-    end)
-
-    local ret = string.find(cmdline, "fluent")
-    if ret ~= nil then
-        return true
-    end
-
-    return false
+    return true
 end
 
 -- 启动fluent-bit服务
 function m:start_fluent_bit_service(service_name)
     if not is_service_name_valid(service_name) then
-        self:log_error("The service name(%s) is invalid", service_name)
+        log:error("The service name(%s) is invalid", service_name)
         return false
     end
 
-    local cmd = '/bin/fluent-bit -c /data/trust/etc/fluent-bit.yaml -l /dev/shm/log/net_stream.log &'
-    local ok, ret = pcall(vos.system_s, '/bin/sh', '-c', cmd)
+    local ok, ret = pcall(vos.system_s, '/bin/systemctl', 'start', service_name)
     if not ok or ret ~= 0 then
-        self:log_error("Start the service(%s) failed, error is %s", service_name, ret)
-        return false
-    end
-
-    -- 启动后获取进程pid号
-    cmd = '/bin/ps -ef | /bin/grep fluent-bit | /bin/grep -v grep | ' ..
-            '/usr/bin/awk \'{print $2}\' > ' .. defs.FLUENT_BIT_PID_FILE_PATH
-    ok, ret = pcall(vos.system_s, '/bin/sh', '-c', cmd)
-    if not ok or ret ~= 0 then
-        self:log_error("Get service(%s) pid failed, error is %s", service_name, ret)
+        log:error("Start the service(%s) failed, error is %s", service_name, tostring(ret))
         return false
     end
 
     ok = self.config:write_data_to_fifo()
     if not ok then
-        self:log_error("Write SSL key to fifo failed")
+        log:error("Write SSL key to fifo failed")
         return false
     end
 
@@ -162,15 +119,13 @@ end
 -- 中止fluent-bit服务
 function m:stop_fluent_bit_service(service_name)
     if not is_service_name_valid(service_name) then
-        self:log_error("The service name(%s) is invalid", service_name)
+        log:error("The service name(%s) is invalid", service_name)
         return false
     end
 
-    local cmd = '/bin/ps -ef | /bin/grep fluent-bit | /bin/grep -v grep | ' ..
-            '/usr/bin/awk \'{print $2}\' | xargs /bin/kill -9 > /dev/null 2>&1'
-    local ok, ret = pcall(vos.system_s, '/bin/sh', '-c', cmd)
+    local ok, ret = pcall(vos.system_s, '/bin/systemctl', 'stop', service_name)
     if not ok or ret ~= 0 then
-        self:log_error("Stop the service(%s) failed, error is %s", service_name, ret)
+        log:error("Stop the service(%s) failed, error is %s", service_name, ret)
         return false
     end
 
@@ -179,34 +134,33 @@ function m:stop_fluent_bit_service(service_name)
 end
 
 function m:fluent_bit_service_start()
-    if m:is_service_alive(FLUENT_BIT_SERVICE_NAME, defs.FLUENT_BIT_PID_FILE_PATH) then
+    if m:is_service_alive(FLUENT_BIT_SERVICE_NAME) then
         return true
     end
 
     local ok = self.config:generate()
     if not ok then
-        self:log_error("Generate fluent-bit config failed")
+        log:error("Generate fluent-bit config failed")
         return false
     end
 
     local ret = self:start_fluent_bit_service(FLUENT_BIT_SERVICE_NAME)
     if not ret then
-        self:log_error("Start fluent-bit failed")
+        log:error("Start fluent-bit failed")
         return false
     end
 
-    self.failed_times = 0
     return true
 end
 
 function m:fluent_bit_service_stop()
-    if not m:is_service_alive(FLUENT_BIT_SERVICE_NAME, defs.FLUENT_BIT_PID_FILE_PATH) then
+    if not m:is_service_alive(FLUENT_BIT_SERVICE_NAME) then
         return true
     end
 
     local ret = self:stop_fluent_bit_service(FLUENT_BIT_SERVICE_NAME)
     if not ret then
-        self:log_error("Stop fluent-bit failed")
+        log:error("Stop fluent-bit failed")
         return false
     end
 
@@ -216,13 +170,13 @@ end
 function m:fluent_bit_service_restart()
     local ret = self:fluent_bit_service_stop()
     if not ret then
-        self:log_error("Restart fluent-bit failed")
+        log:error("Restart fluent-bit failed")
         return false
     end
 
     ret = self:fluent_bit_service_start()
     if not ret then
-        self:log_error("Restart fluent-bit failed")
+        log:error("Restart fluent-bit failed")
         return false
     end
 

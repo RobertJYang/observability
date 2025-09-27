@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.20] - 2025-9-27
+- 将fluent-bit启动交由systemd控制
+
 ## [1.90.19] - 2025-9-26
 - 提前处理span采样逻辑
 

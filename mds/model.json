@@ -113,6 +113,14 @@
         "path": "/bmc/kepler/ObservabilityService/Traces",
         "interfaces": {
             "bmc.kepler.ObservabilityService.Traces": {
+                "properties": {
+                    "SupportedSamplingRate": {
+                        "privilege": {
+                            "read": ["ReadOnly"]
+                        },
+                        "default": []
+                    }
+                },
                 "methods": {
                     "GetConfigurations": {
                         "privilege":["ReadOnly"]

@@ -1,0 +1,13 @@
+[Unit]
+Description=
+
+[Service]
+StandardOutput=null
+EnvironmentFile=/dev/shm/dbus/.dbus
+ExecStart=/bin/fluent-bit -c /data/trust/etc/fluent-bit.yaml -l /dev/shm/log/net_stream.log
+ExecStop=/bin/kill -9 $MAINPID
+ExecStartPost=/bin/bash -c 'echo 0x21 > /proc/$MAINPID/coredump_filter'
+MemoryHigh=8M
+MemoryMax=10M
+Restart=always
+RestartSec=1

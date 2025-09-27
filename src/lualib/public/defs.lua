@@ -24,7 +24,6 @@ defs.SSL_KEY_FILE_PATH = defs.SSL_KEY_PATH .. '/' .. defs.SSL_KEY_NAME
 
 defs.TMP_OBSERVABILITY_PATH = '/dev/shm/observability/'
 defs.TMP_OBSERVABILITY_DIR = '/dev/shm/observability'
-defs.FLUENT_BIT_PID_FILE_PATH = '/dev/shm/observability/fluent-bit.pid'
 
 defs.COMM_USER_GID = 101
 defs.COMM_USER_UID = 101

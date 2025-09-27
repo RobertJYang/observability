@@ -14,12 +14,14 @@ local client = require 'observability.client'
 local c_initiator = require 'mc.initiator'
 local context = require 'mc.context'
 local utils = require 'mc.utils'
+local vos = require 'utils.vos'
 local base_messages = require 'messages.base'
 
 local module  = {}
 
 module.initiator = c_initiator.new('N/A', 'N/A', 'N/A')
 local MODULE_NAME = 'observability'
+local TOTAL_MEM_THRESHOLD = 1.8 * 1024 * 1024 -- 系统总内存门限值设置为1.8GB
 local SUPPORTED_METRICS = {
     "bmc.hw.chip.io",
     "bmc.hw.chip.accessor",
@@ -37,9 +39,33 @@ local SUPPORTED_METRICS = {
     "bmc.system.flash.io",
     "bmc.system.flash.lifeleft"
 }
+local SUPPORTED_SAMPLING_RATE = {0.1, 0.05, 0.01, 0.005, 0.001, 0}
+
+local function get_supported_sampling_rate()
+    return SUPPORTED_SAMPLING_RATE
+end
 
 local function get_supported_metrics()
     return SUPPORTED_METRICS
+end
+
+local function modify_supported_metrics()
+    local ok, ret = pcall(vos.popen_s, string.format("cat /proc/meminfo | grep -i \"MemTotal\" | awk '{ print $2 }'"))
+    if not ok or not ret then
+        log:error("Get system mem info failed")
+        return
+    end
+
+    if tonumber(ret) > TOTAL_MEM_THRESHOLD then
+        return
+    end
+
+    -- 总内存小于1.8GB的环境需要去掉bmc.rpc.client.request和bmc.broadcast.producer.send两个指标
+    for i = #SUPPORTED_METRICS, 1, -1 do
+        if SUPPORTED_METRICS[i] == "bmc.rpc.client.request" or SUPPORTED_METRICS[i] == "bmc.broadcast.producer.send" then
+            table.remove(SUPPORTED_METRICS, i)
+        end
+    end
 end
 
 local function get_sampling_policy(data)
@@ -94,16 +120,7 @@ end
 ----------------   traces配置设置   -------------------------
 local function set_sampling_rate(traces_obj, data)
     local sampling_rate = tonumber(data)
-    if not sampling_rate or sampling_rate < 0.0 or sampling_rate > 1.0 then
-        log:error("Set traces sampling rate to %s failed, parameter is out of range", data)
-        log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
-            MODULE_NAME, "Set traces sampling rate to %s failed", data)
-        error(base_messages.PropertyValueFormatError(data, "Traces/SamplingRate"))
-    end
-
-    -- 检查采样率设置位数最多到小数点后六位
-    local decimal_position = string.find(data, "%.")
-    if decimal_position and string.len(data) - decimal_position > 6 then
+    if not sampling_rate or not utils.array_contains(SUPPORTED_SAMPLING_RATE, sampling_rate) then
         log:error("Set traces sampling rate to %s failed, parameter is out of range", data)
         log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
             MODULE_NAME, "Set traces sampling rate to %s failed", data)
@@ -182,7 +199,7 @@ end
 
 local function set_traces_export_interval(traces_obj, data)
     local interval = tonumber(data)
-    if not interval or interval < 2 or interval > 60 then
+    if not interval or interval < 10 or interval > 30 then
         log:error("Set traces export interval to %s failed", data)
         log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
             MODULE_NAME, "Set traces export interval to %s failed", data)
@@ -206,7 +223,7 @@ end
 ----------------   metrics配置设置   -------------------------
 local function set_metrics_export_interval(metrics_obj, data)
     local interval = tonumber(data)
-    if not interval or interval < 5 or interval > 3600 then
+    if not interval or interval < 30 or interval > 3600 then
         log:error("Set metrics export interval to %s failed", data)
         log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
             MODULE_NAME, "Set metrics export interval to %s failed", data)
@@ -282,7 +299,7 @@ end
 
 local function set_logs_export_interval(logs_obj, data)
     local interval = tonumber(data)
-    if not interval or interval < 2 or interval > 60 then
+    if not interval or interval < 10 or interval > 30 then
         log:error("Set logs export interval to %s failed", data)
         log:operation((context.get_context() or context.new('N/A', 'N/A', '127.0.0.1')):get_initiator(),
             MODULE_NAME, "Set logs export interval to %s failed", data)
@@ -414,7 +431,9 @@ function module:register_observability_policy_service(db, bus)
     self.db = db
     self.bus = bus
 
-    service:CreateTraces()
+    local traces_service = service:CreateTraces()
+    local traces_obj = traces_service:get_mdb_object("bmc.kepler.ObservabilityService.Traces")
+    traces_obj.SupportedSamplingRate = get_supported_sampling_rate()
     local metrics_service = service:CreateMetrics()
     local metrics_obj = metrics_service:get_mdb_object("bmc.kepler.ObservabilityService.Metrics")
     metrics_obj.SupportedMetrics = get_supported_metrics()
@@ -422,6 +441,7 @@ function module:register_observability_policy_service(db, bus)
 end
 
 function module:init(db, bus)
+    modify_supported_metrics()
     self:register_observability_policy_service(db, bus)
 end
 

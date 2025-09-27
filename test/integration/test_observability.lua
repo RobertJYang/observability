@@ -174,7 +174,7 @@ end
 local function test_set_traces_config(bus)
     -- 设置正常参数
     local traces_config = {
-        SamplingRate = "0.15",
+        SamplingRate = "0.1",
         SamplingPolicy = "Fixed",
         SamplingLevel = "Component",
         ExportIntervalSeconds = "30"
