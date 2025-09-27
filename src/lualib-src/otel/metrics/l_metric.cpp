@@ -657,6 +657,7 @@ static int l_add_impl(lua_State *L, const char *type_name, bool check_non_negati
     enabledMetricsMutex.lock();
     // 没有开启则不添加数据
     if (!enabledMetrics.count(obj->name)) {
+        enabledMetricsMutex.unlock();
         return 0;
     }
     enabledMetricsMutex.unlock();
@@ -693,6 +694,7 @@ static int l_histogram_record(lua_State *L)
     enabledMetricsMutex.lock();
     // 没有开启则不添加数据
     if (!enabledMetrics.count(obj->name)) {
+        enabledMetricsMutex.unlock();
         return 0;
     }
     enabledMetricsMutex.unlock();
