@@ -178,6 +178,8 @@ class SharedHistogram {
 
 static std::map<std::string, Utils::Metric> metrics;
 static LuaOtelMeterProvider meterProvider;
+static std::mutex enabledMetricsMutex;
+static std::set<std::string> enabledMetrics;
 
 class LuaOtelMeter {
 public:
@@ -412,6 +414,7 @@ static int l_deinit_meter_provider(lua_State *L)
 // 设置上报指标集合，在集合中的指标则上报
 static int l_set_enabled_metrics(lua_State *L)
 {
+    std::lock_guard<std::mutex> guard(enabledMetricsMutex);
     std::set<std::string> metric_set;
     if (!lua_istable(L, 1)) {
         luaL_error(L, "invalid input, expert table");
@@ -430,6 +433,7 @@ static int l_set_enabled_metrics(lua_State *L)
         metric_set.insert(str);
         lua_pop(L, 1);
     }
+    enabledMetrics = metric_set;
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
     opentelemetry::exporter::metrics::MetricManager::SetMetricList(metric_set);
 #else
@@ -650,7 +654,12 @@ template <typename T>
 static int l_add_impl(lua_State *L, const char *type_name, bool check_non_negative)
 {
     T *obj = (T *)luaL_checkudata(L, 1, type_name);
-
+    enabledMetricsMutex.lock();
+    // 没有开启则不添加数据
+    if (!enabledMetrics.count(obj->name)) {
+        return 0;
+    }
+    enabledMetricsMutex.unlock();
     double value = luaL_checknumber(L, 2);
     if (check_non_negative && value < 0) {
         luaL_error(L, "value must be non-negative");
@@ -681,7 +690,12 @@ static int l_updowncounter_add(lua_State *L)
 static int l_histogram_record(lua_State *L)
 {
     LuaHistogram *obj = (LuaHistogram *)luaL_checkudata(L, 1, "Histogram");
-
+    enabledMetricsMutex.lock();
+    // 没有开启则不添加数据
+    if (!enabledMetrics.count(obj->name)) {
+        return 0;
+    }
+    enabledMetricsMutex.unlock();
     double value = luaL_checknumber(L, 2);
     if (value < 0) {
         luaL_error(L, "value must be non-negative");
