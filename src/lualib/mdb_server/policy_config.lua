@@ -21,7 +21,7 @@ local module  = {}
 
 module.initiator = c_initiator.new('N/A', 'N/A', 'N/A')
 local MODULE_NAME = 'observability'
-local TOTAL_MEM_THRESHOLD = 1.8 * 1024 * 1024 -- 系统总内存门限值设置为1.8GB
+local TOTAL_MEM_THRESHOLD = 1.8 * 1000 * 1024 -- 系统总内存门限值设置为1800MB
 local SUPPORTED_METRICS = {
     "bmc.hw.chip.io",
     "bmc.hw.chip.accessor",
@@ -60,7 +60,7 @@ local function modify_supported_metrics()
         return
     end
 
-    -- 总内存小于1.8GB的环境需要去掉bmc.rpc.client.request和bmc.broadcast.producer.send两个指标
+    -- 总内存小于1800MB的环境需要去掉bmc.rpc.client.request和bmc.broadcast.producer.send两个指标
     for i = #SUPPORTED_METRICS, 1, -1 do
         if SUPPORTED_METRICS[i] == "bmc.rpc.client.request" or SUPPORTED_METRICS[i] == "bmc.broadcast.producer.send" then
             table.remove(SUPPORTED_METRICS, i)
