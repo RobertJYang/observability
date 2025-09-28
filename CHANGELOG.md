@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.23] - 2025-9-28
+- 调整系统总内存门限值为1800MB
+
 ## [1.90.22] - 2025-9-28
 - 支持指标未开启时不添加数据
 
