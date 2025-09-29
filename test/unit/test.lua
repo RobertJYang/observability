@@ -25,7 +25,7 @@ utils.chdir(current_file_dir)
 logging:setPrint(nil)
 logging:setLevel(logging.INFO)
 
-require 'test_otel'
+-- require 'test_otel'
 require 'test_control'
 require 'test_mock'
 

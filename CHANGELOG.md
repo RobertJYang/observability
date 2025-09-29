@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.24] - 2025-9-29
+- 调整systemd重启fluent-bit门限
+
 ## [1.90.23] - 2025-9-28
 - 调整系统总内存门限值为1800MB
 
