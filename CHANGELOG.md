@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.26] - 2025-12-03
+- 修复可观测日志无法关联跟踪问题
+
 ## [1.90.25] - 2025-11-19
 - 需要使用最新的codegen版本生成代码
 

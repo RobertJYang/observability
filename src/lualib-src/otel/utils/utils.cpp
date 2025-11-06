@@ -12,6 +12,9 @@
 
 #include "common/custom_log_handler.h"
 #include "utils.h"
+#include <unistd.h>
+#include <cstdio>
+#include <string>
 namespace Otel {
 namespace Utils {
 
@@ -70,6 +73,71 @@ void initialize_telemetry()
         setenv("OTEL_RESOURCE_ATTRIBUTES", attr.c_str(), 1);
     });
 }
+
+static uint8_t toHexValue(char c)
+{
+    if (c >= '0' && c <= '9') {
+        return c - '0';
+    } else if (c >= 'a' && c <= 'f') {
+        return c - 'a' + 10;
+    } else if (c >= 'A' && c <= 'F') {
+        return c - 'A' + 10;
+    } else {
+        return 0xFF;
+    }
+}
+
+std::vector<uint8_t> HexToBytes(const nostd::string_view &hex)
+{
+    std::vector<uint8_t> bytes;
+    size_t len = hex.length();
+    if (len % 2 != 0) {
+        // 长度非偶
+        return {};
+    }
+    bytes.reserve(len / 2);
+    for (size_t i = 0; i < len; i += 2) {
+        uint8_t high = toHexValue(hex.data()[i]);
+        uint8_t low = toHexValue(hex.data()[i + 1]);
+
+        if (high == 0xFF || low == 0xFF) {
+            // 非法字符
+            return {};
+        }
+        
+        bytes.push_back((high << 4) | low);
+    }
+    return bytes;
+}
+
+#if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
+// 获取当前工作目录，如果最后一级不是unit，则拼接上/test/unit
+std::string get_current_directory()
+{
+    char cwd[1024];
+    if (getcwd(cwd, sizeof(cwd)) == nullptr) {
+        return std::string(".");
+    }
+    
+    std::string current_dir(cwd);
+    
+    // 提取路径的最后一级
+    size_t last_slash = current_dir.find_last_of('/');
+    std::string last_segment;
+    if (last_slash != std::string::npos) {
+        last_segment = current_dir.substr(last_slash + 1);
+    } else {
+        last_segment = current_dir;
+    }
+    
+    // 如果最后一级不是unit，拼接上/test/unit
+    if (last_segment != "unit") {
+        return current_dir + "/test/unit";
+    }
+    
+    return current_dir;
+}
+#endif
 
 } // namespace Utils
 } // namespace Otel

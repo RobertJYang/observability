@@ -192,8 +192,9 @@ struct LuaSpan {
 };
 
 namespace LTracer {
-
-static std::string ToHex(const uint8_t* data, size_t size) {
+    
+static std::string ToHex(const uint8_t* data, size_t size)
+{
     static const char hex[] = "0123456789abcdef";
     std::string output;
     output.reserve(size * 2);
@@ -202,47 +203,6 @@ static std::string ToHex(const uint8_t* data, size_t size) {
         output.push_back(hex[data[i] & 0x0F]);
     }
     return output;
-}
-
-static bool isHexChar(char c) {
-    return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
-}
-
-static uint8_t toHexValue(char c) {
-    if (c >= '0' && c <= '9') {
-        return c - '0';
-    } else if (c >= 'a' && c <= 'f') {
-        return c - 'a' + 10;
-    } else if (c >= 'A' && c <= 'F') {
-        return c - 'A' + 10;
-    } else {
-        return 0;
-    }
-}
-
-static std::vector<uint8_t> HexToBytes(const std::string& hex) {
-    std::vector<uint8_t> bytes;
-    size_t len = hex.length();
-    if (len % 2 != 0) {
-        // 长度非偶
-        return {};
-    }
-    bytes.reserve(len / 2);
-    for (size_t i = 0; i < len; i += 2) {
-        char ch1 = hex[i];
-        char ch2 = hex[i + 1];
-
-        if (!isHexChar(ch1) || !isHexChar(ch2)) {
-            // 非法字符
-            return {};
-        }
-        uint8_t high = toHexValue(ch1);
-        uint8_t low = toHexValue(ch2);
-        uint8_t byte = (high << 4) | low;
-
-        bytes.push_back(byte);
-    }
-    return bytes;
 }
 
 static int push_context(lua_State* L, const SpanContext& ctx)
@@ -288,7 +248,7 @@ static trace::TraceId GetTraceId(lua_State* L) {
         luaL_error(L, "%s: invalid trace id", __FUNCTION__);
     }
     lua_pop(L, 1);
-    auto trace_id_bytes = HexToBytes(trace_id_str);
+    auto trace_id_bytes = Utils::HexToBytes(trace_id_str);
     if (trace_id_bytes.empty() || trace_id_bytes.size() != 16) {
         luaL_error(L, "%s: invalid trace id", __FUNCTION__);
     }
@@ -302,7 +262,7 @@ static trace::SpanId GetSpanId(lua_State* L, int index) {
         luaL_error(L, "%s: invalid span id", __FUNCTION__);
     }
     lua_pop(L, 1);
-    auto span_id_bytes = HexToBytes(span_id_str);
+    auto span_id_bytes = Utils::HexToBytes(span_id_str);
     if (span_id_bytes.empty() || span_id_bytes.size() != 8) {
         luaL_error(L, "%s: invalid span id", __FUNCTION__);
     }
@@ -372,7 +332,8 @@ static SpanContext restore_context(lua_State* L, int index) {
 
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
 // 创建输出流导出器
-std::string file_path = "./span_test.txt";
+std::string trace_dir = Utils::get_current_directory();
+std::string file_path = trace_dir + "/span_test.txt";
 static std::ofstream file(file_path);
 std::ostream& sout = file;
 

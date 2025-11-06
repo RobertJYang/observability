@@ -10,6 +10,9 @@
  */
 #include <lua.hpp>
 #include <mutex>
+#include "opentelemetry/trace/trace_id.h"
+#include "opentelemetry/trace/span_id.h"
+#include "opentelemetry/trace/trace_flags.h"
 #include "opentelemetry/logs/logger.h"
 #include "opentelemetry/logs/provider.h"
 #include "opentelemetry/sdk/logs/exporter.h"
@@ -30,6 +33,7 @@
 namespace Otel {
 namespace logs_sdk = opentelemetry::sdk::logs;
 namespace logs_api = opentelemetry::logs;
+namespace trace_api = opentelemetry::trace;
 namespace otlp = opentelemetry::exporter::otlp;
 
 class LuaOtelLoggerProvider
@@ -134,6 +138,21 @@ public:
         log_record->SetSeverity(static_cast<opentelemetry::logs::Severity>(severity));
         log_record->SetBody(body);
         for (const auto [key, value] : attributes) {
+            if (key == "trace_id" && nostd::holds_alternative<nostd::string_view>(value)) {
+                trace_api::TraceId trace_id(Utils::HexToBytes(nostd::get<nostd::string_view>(value)));
+                log_record->SetTraceId(trace_id);
+                continue;
+            }
+            if (key == "span_id" && nostd::holds_alternative<nostd::string_view>(value)) {
+                trace_api::SpanId span_id(Utils::HexToBytes(nostd::get<nostd::string_view>(value)));
+                log_record->SetSpanId(span_id);
+                continue;
+            }
+            if (key == "trace_flags" && nostd::holds_alternative<int64_t>(value)) {
+                trace_api::TraceFlags trace_flags(nostd::get<int64_t>(value));
+                log_record->SetTraceFlags(trace_flags);
+                continue;
+            }
             log_record->SetAttribute(key, value);
         }
         m_logger->EmitLogRecord(std::move(log_record));

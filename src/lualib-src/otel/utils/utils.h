@@ -13,6 +13,7 @@
 
 #include <lua.hpp>
 #include <unordered_map>
+#include <string>
 #include "opentelemetry/common/attribute_value.h"
 #include "logging.h"
 namespace Otel {
@@ -25,6 +26,11 @@ namespace Utils {
 void get_attributes(lua_State *L, AttributeMap &attributes, int table_idx);
 AttributeValue get_attribute_value(lua_State *L, int val_idx);
 void initialize_telemetry();
+std::vector<uint8_t> HexToBytes(const nostd::string_view &hex);
+
+#if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
+std::string get_current_directory();
+#endif
 
 } // namespace Utils
 } // namespace Otel
