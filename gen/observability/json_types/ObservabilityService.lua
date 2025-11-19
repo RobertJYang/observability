@@ -166,9 +166,9 @@ end
 ObservabilityService.Enabled = TEnabled
 
 ObservabilityService.interface = mdb.register_interface('bmc.kepler.ObservabilityService', {
-    Enabled = {'b', {'EMIT_CHANGE'}, false, false, false},
-    TLSMode = {'s', {'EMIT_CHANGE'}, false, 'TLS', false},
-    ServerIdentity = {'s', {}, false, 'BoardSN', false}
+    Enabled = {'b', {'EMIT_CHANGE'}, false, false},
+    TLSMode = {'s', {'EMIT_CHANGE'}, false, 'TLS'},
+    ServerIdentity = {'s', {}, false, 'BoardSN'}
 }, {}, {})
 
 return ObservabilityService

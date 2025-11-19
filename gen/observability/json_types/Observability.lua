@@ -18,53 +18,7 @@ local mdb = require 'mc.mdb'
 
 local Observability = {}
 
----@class Observability.Enabled
----@field Enabled boolean
-local TEnabled = {}
-TEnabled.__index = TEnabled
-TEnabled.group = {}
-
-local function TEnabled_from_obj(obj)
-    return setmetatable(obj, TEnabled)
-end
-
-function TEnabled.new(Enabled)
-    return TEnabled_from_obj({Enabled = Enabled})
-end
----@param obj Observability.Enabled
-function TEnabled:init_from_obj(obj)
-    self.Enabled = obj.Enabled
-end
-
-function TEnabled:remove_error_props(errs, obj)
-    utils.remove_obj_error_property(obj, errs, TEnabled.group)
-end
-
-TEnabled.from_obj = TEnabled_from_obj
-
-TEnabled.proto_property = {'Enabled'}
-
-TEnabled.default = {false}
-
-TEnabled.struct = {{name = 'Enabled', is_array = false, struct = nil}}
-
-function TEnabled:validate(prefix, errs, need_convert)
-    prefix = prefix or ''
-
-    validate.Optional(prefix .. 'Enabled', self.Enabled, 'bool', false, errs, need_convert)
-
-    TEnabled:remove_error_props(errs, self)
-    validate.CheckUnknowProperty(self, TEnabled.proto_property, errs, need_convert)
-    return self
-end
-
-function TEnabled:unpack(_)
-    return self.Enabled
-end
-
-Observability.Enabled = TEnabled
-
 Observability.interface = mdb.register_interface('bmc.kepler.Dashboard.Observability',
-    {Enabled = {'b', nil, false, nil, false}}, {}, {})
+    {Enabled = {'b', nil, false, nil}}, {}, {})
 
 return Observability

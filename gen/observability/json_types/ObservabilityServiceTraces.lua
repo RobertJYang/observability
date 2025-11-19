@@ -299,7 +299,7 @@ end
 ObservabilityServiceTraces.GetConfigurationsRsp = TGetConfigurationsRsp
 
 ObservabilityServiceTraces.interface = mdb.register_interface('bmc.kepler.ObservabilityService.Traces',
-    {SupportedSamplingRate = {'ad', {}, true, nil, false}}, {
+    {SupportedSamplingRate = {'ad', {}, true, nil}}, {
         GetConfigurations = {'a{ss}', 'a{ss}', TGetConfigurationsReq, TGetConfigurationsRsp},
         SetConfigurations = {'a{ss}a{ss}', '', TSetConfigurationsReq, TSetConfigurationsRsp}
     }, {})
