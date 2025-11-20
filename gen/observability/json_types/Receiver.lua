@@ -341,11 +341,11 @@ end
 Receiver.SubmitTestTelemetryDataReq = TSubmitTestTelemetryDataReq
 
 Receiver.interface = mdb.register_interface('bmc.kepler.ObservabilityService.Receiver', {
-    ReceiverId = {'y', {'EMIT_CHANGE'}, true, 0, false},
-    Enabled = {'b', {'EMIT_CHANGE'}, false, false, false},
-    Address = {'s', {'EMIT_CHANGE'}, false, '', false},
-    Port = {'q', {'EMIT_CHANGE'}, false, 0, false},
-    Protocol = {'s', {'EMIT_CHANGE'}, false, 'OtlpHttp', false}
+    ReceiverId = {'y', {'EMIT_CHANGE'}, true, 0},
+    Enabled = {'b', {'EMIT_CHANGE'}, false, false},
+    Address = {'s', {'EMIT_CHANGE'}, false, ''},
+    Port = {'q', {'EMIT_CHANGE'}, false, 0},
+    Protocol = {'s', {'EMIT_CHANGE'}, false, 'OtlpHttp'}
 }, {SubmitTestTelemetryData = {'a{ss}', '', TSubmitTestTelemetryDataReq, TSubmitTestTelemetryDataRsp}}, {})
 
 return Receiver

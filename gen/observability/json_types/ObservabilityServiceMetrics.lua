@@ -298,7 +298,7 @@ end
 ObservabilityServiceMetrics.GetConfigurationsRsp = TGetConfigurationsRsp
 
 ObservabilityServiceMetrics.interface = mdb.register_interface('bmc.kepler.ObservabilityService.Metrics',
-    {SupportedMetrics = {'as', {}, true, nil, false}}, {
+    {SupportedMetrics = {'as', {}, true, nil}}, {
         GetConfigurations = {'a{ss}', 'a{ss}', TGetConfigurationsReq, TGetConfigurationsRsp},
         SetConfigurations = {'a{ss}a{ss}', '', TSetConfigurationsReq, TSetConfigurationsRsp}
     }, {})

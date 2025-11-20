@@ -25,7 +25,7 @@ if not ok then
 end
 
 local ObservabilityServiceTypes = require 'observability.json_types.ObservabilityService'
-local PropertiesTypes = require 'observability.json_types.Properties'
+local PropertiesTypes = require 'mdb.bmc.kepler.Object.PropertiesInterface'
 local ReceiverTypes = require 'observability.json_types.Receiver'
 local ObservabilityServiceTracesTypes = require 'observability.json_types.ObservabilityServiceTraces'
 local ObservabilityServiceMetricsTypes = require 'observability.json_types.ObservabilityServiceMetrics'

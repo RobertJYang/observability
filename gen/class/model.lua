@@ -18,7 +18,7 @@ local privilege = require 'mc.privilege'
 
 local observability_service_class_types = require 'class.types.ObservabilityService'
 local observability_service_intf_types = require 'observability.json_types.ObservabilityService'
-local properties_intf_types = require 'observability.json_types.Properties'
+local properties_intf_types = require 'mdb.bmc.kepler.Object.PropertiesInterface'
 local receiver_intf_types = require 'observability.json_types.Receiver'
 local observability_service_traces_intf_types = require 'observability.json_types.ObservabilityServiceTraces'
 local observability_service_metrics_intf_types = require 'observability.json_types.ObservabilityServiceMetrics'
@@ -67,24 +67,7 @@ local ObservabilityService = {
                 ['validator'] = observability_service_intf_types.ServerIdentity
             }
         },
-        ['bmc.kepler.Object.Properties'] = {
-            ['ClassName'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['validator'] = properties_intf_types.ClassName
-            },
-            ['ObjectName'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['validator'] = properties_intf_types.ObjectName
-            },
-            ['ObjectIdentifier'] = {
-                ['baseType'] = 'Struct',
-                ['$ref'] = '#/defs/StructIdentifier',
-                ['readOnly'] = true,
-                ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
+        ['bmc.kepler.Object.Properties'] = mdb.OBJECT_PROPERTIES_INTERFACE_PROP_CONFIGS
     },
     ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/ObservabilityService'),
     ['new_mdb_objects'] = mdb.new_objects_builder({
@@ -164,24 +147,7 @@ local Receivers = {
                 ['validator'] = receiver_intf_types.Protocol
             }
         },
-        ['bmc.kepler.Object.Properties'] = {
-            ['ClassName'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['validator'] = properties_intf_types.ClassName
-            },
-            ['ObjectName'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['validator'] = properties_intf_types.ObjectName
-            },
-            ['ObjectIdentifier'] = {
-                ['baseType'] = 'Struct',
-                ['$ref'] = '#/defs/StructIdentifier',
-                ['readOnly'] = true,
-                ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
+        ['bmc.kepler.Object.Properties'] = mdb.OBJECT_PROPERTIES_INTERFACE_PROP_CONFIGS
     },
     ['mdb_method_configs'] = {
         ['bmc.kepler.ObservabilityService.Receiver'] = {['SubmitTestTelemetryData'] = {['req'] = {}, ['rsp'] = {}}}
@@ -229,24 +195,7 @@ local Traces = {
                 ['validator'] = observability_service_traces_intf_types.SupportedSamplingRate
             }
         },
-        ['bmc.kepler.Object.Properties'] = {
-            ['ClassName'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['validator'] = properties_intf_types.ClassName
-            },
-            ['ObjectName'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['validator'] = properties_intf_types.ObjectName
-            },
-            ['ObjectIdentifier'] = {
-                ['baseType'] = 'Struct',
-                ['$ref'] = '#/defs/StructIdentifier',
-                ['readOnly'] = true,
-                ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
+        ['bmc.kepler.Object.Properties'] = mdb.OBJECT_PROPERTIES_INTERFACE_PROP_CONFIGS
     },
     ['mdb_method_configs'] = {
         ['bmc.kepler.ObservabilityService.Traces'] = {
@@ -299,24 +248,7 @@ local Metrics = {
                 ['validator'] = observability_service_metrics_intf_types.SupportedMetrics
             }
         },
-        ['bmc.kepler.Object.Properties'] = {
-            ['ClassName'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['validator'] = properties_intf_types.ClassName
-            },
-            ['ObjectName'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['validator'] = properties_intf_types.ObjectName
-            },
-            ['ObjectIdentifier'] = {
-                ['baseType'] = 'Struct',
-                ['$ref'] = '#/defs/StructIdentifier',
-                ['readOnly'] = true,
-                ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
+        ['bmc.kepler.Object.Properties'] = mdb.OBJECT_PROPERTIES_INTERFACE_PROP_CONFIGS
     },
     ['mdb_method_configs'] = {
         ['bmc.kepler.ObservabilityService.Metrics'] = {
@@ -361,24 +293,7 @@ local Metrics = {
 local Logs = {
     ['mdb_prop_configs'] = {
         ['bmc.kepler.ObservabilityService.Logs'] = {},
-        ['bmc.kepler.Object.Properties'] = {
-            ['ClassName'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['validator'] = properties_intf_types.ClassName
-            },
-            ['ObjectName'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['validator'] = properties_intf_types.ObjectName
-            },
-            ['ObjectIdentifier'] = {
-                ['baseType'] = 'Struct',
-                ['$ref'] = '#/defs/StructIdentifier',
-                ['readOnly'] = true,
-                ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
+        ['bmc.kepler.Object.Properties'] = mdb.OBJECT_PROPERTIES_INTERFACE_PROP_CONFIGS
     },
     ['mdb_method_configs'] = {
         ['bmc.kepler.ObservabilityService.Logs'] = {
