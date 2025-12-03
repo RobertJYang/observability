@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.27] - 2025-12-03
+- 更新版本号，发布版本
+
 ## [1.90.26] - 2025-12-03
 - 修复可观测日志无法关联跟踪问题
 
