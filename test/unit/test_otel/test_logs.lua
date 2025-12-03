@@ -176,3 +176,23 @@ function TestLogs:test_fatal_logs()
     lu.assertEquals(logs[#logs].span_id, '0000000000000000')
     lu.assertEquals(logs[#logs].attributes.key6, 'key6_value')
 end
+
+function TestLogs:test_span_logs()
+    self.logger:log(SEVERITY_FATAL, 'test span log', {key7 = 'key7_value', trace_id = "490dfe733e378c7a86817d4683280225", span_id = "6f9d4c13aa638380", trace_flags = 1})
+    self.logger:flush()
+    
+    local logs = paser:parse_log_file(dump_file)
+    lu.assertEquals(logs[#logs].trace_id, '490dfe733e378c7a86817d4683280225')
+    lu.assertEquals(logs[#logs].trace_flags, '01')
+    lu.assertEquals(logs[#logs].span_id, '6f9d4c13aa638380')
+    lu.assertEquals(logs[#logs].attributes.key7, 'key7_value')
+
+    self.logger:log(SEVERITY_FATAL, 'test span log', {key7 = 'key7_value', trace_id = "622787f3a97acce007ac0310b9b0ee75", span_id = "c19cce0efa79c56d", trace_flags = 0})
+    self.logger:flush()
+    
+    local logs = paser:parse_log_file(dump_file)
+    lu.assertEquals(logs[#logs].trace_id, '622787f3a97acce007ac0310b9b0ee75')
+    lu.assertEquals(logs[#logs].trace_flags, '00')
+    lu.assertEquals(logs[#logs].span_id, 'c19cce0efa79c56d')
+    lu.assertEquals(logs[#logs].attributes.key7, 'key7_value')
+end

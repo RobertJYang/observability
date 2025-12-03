@@ -32,6 +32,9 @@
 #include "opentelemetry/exporters/ostream/metric_manager.h"
 #include <fstream>
 #endif
+#include <unistd.h>
+#include <cstdio>
+#include <string>
 
 #include "utils/utils.h"
 #include "utils/parse_cfg.h"
@@ -53,7 +56,9 @@ public:
         }
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
         Utils::initialize_telemetry();
-        file.open("./metrics.txt");
+        std::string metrics_dir = Utils::get_current_directory();
+        std::string metrics_path = metrics_dir + "/metrics.txt";
+        file.open(metrics_path);
         auto exporter = opentelemetry::exporter::metrics::OStreamMetricExporterFactory::Create(file);
         metrics_sdk::PeriodicExportingMetricReaderOptions options;
         options.export_interval_millis = std::chrono::milliseconds(export_interval);
@@ -320,7 +325,9 @@ std::map<std::string, nostd::shared_ptr<metrics_api::ObservableInstrument>> LuaO
 LuaOtelMeterProvider::LuaOtelMeterProvider()
 {
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
-    metrics = Utils::parseMetrics("observability.json");
+    std::string metrics_dir = Utils::get_current_directory();
+    std::string metrics_path = metrics_dir + "/observability.json";
+    metrics = Utils::parseMetrics(metrics_path.c_str());
 #else
     metrics = Utils::parseMetrics("/opt/bmc/conf/observability.json");
 #endif
