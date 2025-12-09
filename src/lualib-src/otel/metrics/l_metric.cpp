@@ -13,6 +13,7 @@
 #include <atomic>
 #include <map>
 #include <set>
+#include <vector>
 #include "opentelemetry/metrics/meter.h"
 #include "opentelemetry/metrics/provider.h"
 #include "opentelemetry/metrics/meter_provider.h"
@@ -181,6 +182,74 @@ class SharedHistogram {
         std::mutex m_mutex;
 };
 
+// 辅助函数：比较两个AttributeMap是否相等
+static bool attributes_equal(const AttributeMap &a, const AttributeMap &b)
+{
+    if (a.size() != b.size()) {
+        return false;
+    }
+    for (const auto &pair : a) {
+        auto it = b.find(pair.first);
+        if (it == b.end() || !Utils::AttributeValueEqual<nostd::string_view>(it->second, pair.second) ||
+            !Utils::AttributeValueEqual<int64_t>(it->second, pair.second) ||
+            !Utils::AttributeValueEqual<double>(it->second, pair.second) ||
+            !Utils::AttributeValueEqual<bool>(it->second, pair.second)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+class SharedGauge {
+public:
+    SharedGauge(nostd::shared_ptr<metrics_api::ObservableInstrument> observable_gauge)
+        : m_observable_gauge(std::move(observable_gauge))
+    {
+        // 注册回调函数，返回所有存储的值（每个属性标签组合对应一个值）
+        auto callback_func = [](metrics_api::ObserverResult observer, void *state) {
+            SharedGauge *gauge = static_cast<SharedGauge *>(state);
+            if (!gauge) {
+                return;
+            }
+
+            if (absl::holds_alternative<opentelemetry::nostd::shared_ptr<metrics_api::ObserverResultT<double>>>(observer)) {
+                auto result_ptr =
+                    absl::get<opentelemetry::nostd::shared_ptr<metrics_api::ObserverResultT<double>>>(observer);
+                auto &result = *result_ptr;
+                // 返回所有存储的值，每个属性标签组合对应一个值
+                std::lock_guard<std::mutex> guard(gauge->m_mutex);
+                for (const auto &entry : gauge->m_values) {
+                    // 调用Observe时传入值和对应的属性标签
+                    result.Observe(entry.second, entry.first);
+                }
+            }
+        };
+        m_observable_gauge->AddCallback(callback_func, this);
+    }
+
+    void Record(double value, AttributeMap &attributes)
+    {
+        std::lock_guard<std::mutex> guard(m_mutex);
+        // 查找是否已存在相同的属性标签组合
+        for (auto &entry : m_values) {
+            if (attributes_equal(entry.first, attributes)) {
+                // 如果找到相同的属性标签组合，更新值
+                entry.second = value;
+                return;
+            }
+        }
+        // 如果没有找到，添加新的条目
+        m_values.push_back(std::make_pair(attributes, value));
+    }
+
+private:
+    nostd::shared_ptr<metrics_api::ObservableInstrument> m_observable_gauge;
+    // 存储每个属性标签组合对应的值
+    // 使用vector存储，因为AttributeMap不能直接作为map的key（没有比较操作符）
+    std::vector<std::pair<AttributeMap, double>> m_values;
+    std::mutex m_mutex;
+};
+
 static std::map<std::string, Utils::Metric> metrics;
 static LuaOtelMeterProvider meterProvider;
 static std::mutex enabledMetricsMutex;
@@ -242,6 +311,22 @@ public:
         return n;
     }
 
+    nostd::shared_ptr<SharedGauge> CreateDoubleGauge(
+        nostd::string_view name, nostd::string_view description, nostd::string_view unit)
+    {
+        std::lock_guard<std::mutex> guard(gauge_mutex);
+        auto iter = gauge_map.find(name.data());
+        if (iter != gauge_map.end()) {
+            return iter->second;
+        }
+        // 基于ObservableGauge创建同步Gauge
+        nostd::shared_ptr<metrics_api::ObservableInstrument> observable_gauge = 
+            m_meter->CreateDoubleObservableGauge(name, description, unit);
+        nostd::shared_ptr<SharedGauge> n = nostd::shared_ptr<SharedGauge>(new SharedGauge(observable_gauge));
+        gauge_map.insert(std::pair<std::string, nostd::shared_ptr<SharedGauge>>(name.data(), n));
+        return n;
+    }
+
     nostd::shared_ptr<metrics_api::ObservableInstrument> CreateDoubleObservableCounter(
         nostd::string_view name, nostd::string_view description, nostd::string_view unit)
     {
@@ -286,6 +371,7 @@ public:
         counter_map.clear();
         updowncounter_map.clear();
         histogram_map.clear();
+        gauge_map.clear();
         async_counter_map.clear();
         async_updowncounter_map.clear();
         async_gauge_map.clear();
@@ -298,6 +384,8 @@ private:
     static std::mutex updowncounter_mutex;
     static std::map<std::string, nostd::shared_ptr<SharedHistogram>> histogram_map;
     static std::mutex histogram_mutex;
+    static std::map<std::string, nostd::shared_ptr<SharedGauge>> gauge_map;
+    static std::mutex gauge_mutex;
 
     static std::map<std::string, nostd::shared_ptr<metrics_api::ObservableInstrument>> async_counter_map;
     static std::mutex async_counter_mutex;
@@ -315,6 +403,8 @@ std::mutex LuaOtelMeter::updowncounter_mutex;
 std::map<std::string, nostd::shared_ptr<SharedUpDownCounter>> LuaOtelMeter::updowncounter_map;
 std::mutex LuaOtelMeter::histogram_mutex;
 std::map<std::string, nostd::shared_ptr<SharedHistogram>> LuaOtelMeter::histogram_map;
+std::mutex LuaOtelMeter::gauge_mutex;
+std::map<std::string, nostd::shared_ptr<SharedGauge>> LuaOtelMeter::gauge_map;
 std::mutex LuaOtelMeter::async_counter_mutex;
 std::map<std::string, nostd::shared_ptr<metrics_api::ObservableInstrument>> LuaOtelMeter::async_counter_map;
 std::mutex LuaOtelMeter::async_updowncounter_mutex;
@@ -363,6 +453,11 @@ struct LuaUpDownCounter {
 struct LuaHistogram {
     std::string name;
     nostd::shared_ptr<SharedHistogram> histogram;
+};
+
+struct LuaGauge {
+    std::string name;
+    nostd::shared_ptr<SharedGauge> gauge;
 };
 
 struct LuaObservableCounter {
@@ -559,6 +654,28 @@ static int l_create_histogram(lua_State *L)
     return 1;
 }
 
+static int l_create_gauge(lua_State *L)
+{
+    if (!isInit.load(std::memory_order_acquire)) {
+        luaL_error(L, "create Gauge failed, provider has not been initialized");
+    }
+    LuaOtelMeter *lua_meter = (LuaOtelMeter *)luaL_checkudata(L, 1, "Meter");
+    const char *name = luaL_checkstring(L, 2);
+    validate_name(L, name, "Gauge");
+    const char *description = luaL_optstring(L, 3, "");
+    const char *unit = luaL_optstring(L, 4, "");
+    validate_unit(L, unit);
+
+    void *ud = lua_newuserdata(L, sizeof(LuaGauge));
+    LuaGauge *lua_gauge = new (ud) LuaGauge();
+    lua_gauge->name = name;
+    lua_gauge->gauge = lua_meter->CreateDoubleGauge(name, description, unit);
+    luaL_getmetatable(L, "Gauge");
+    lua_setmetatable(L, -2);
+
+    return 1;
+}
+
 static int l_create_observable_counter(lua_State *L)
 {
     if (!isInit.load(std::memory_order_acquire)) {
@@ -718,6 +835,26 @@ static int l_histogram_record(lua_State *L)
     return 0;
 }
 
+static int l_gauge_record(lua_State *L)
+{
+    LuaGauge *obj = (LuaGauge *)luaL_checkudata(L, 1, "Gauge");
+    enabledMetricsMutex.lock();
+    // 没有开启则不添加数据
+    if (!enabledMetrics.count(obj->name)) {
+        enabledMetricsMutex.unlock();
+        return 0;
+    }
+    enabledMetricsMutex.unlock();
+    double value = luaL_checknumber(L, 2);
+    AttributeMap attributes;
+    if (lua_istable(L, 3)) {
+        Utils::get_attributes(L, attributes, 3);
+    }
+    validate_attribute(L, obj->name, attributes);
+    obj->gauge->Record(value, attributes);
+    return 0;
+}
+
 static int l_add_observable_callback(lua_State *L, void *observable_instrument)
 {
     luaL_checktype(L, 2, LUA_TFUNCTION);
@@ -806,6 +943,13 @@ static int l_histogram_gc(lua_State *L)
     return 0;
 }
 
+static int l_gauge_gc(lua_State *L)
+{
+    LuaGauge *lua_gauge = (LuaGauge *)luaL_checkudata(L, 1, "Gauge");
+    lua_gauge->~LuaGauge();
+    return 0;
+}
+
 static int l_observable_counter_gc(lua_State *L)
 {
     LuaObservableCounter *lua_observable_counter = (LuaObservableCounter *)luaL_checkudata(L, 1, "ObservableCounter");
@@ -857,6 +1001,7 @@ static const luaL_Reg lmeter[] =
     {"create_observable_updowncounter", l_create_observable_updowncounter},
     {"create_observable_gauge", l_create_observable_gauge},
     {"create_histogram", l_create_histogram},
+    {"create_gauge", l_create_gauge},
     {"flush", l_flush},
     {NULL, NULL}
 };
@@ -876,6 +1021,12 @@ static const luaL_Reg updowncounter_methods[] =
 static const luaL_Reg histogram_methods[] =
 {
     {"record", l_histogram_record},
+    {NULL, NULL}
+};
+
+static const luaL_Reg gauge_methods[] =
+{
+    {"record", l_gauge_record},
     {NULL, NULL}
 };
 
@@ -929,6 +1080,14 @@ static void set_index_metatable(lua_State *L)
     lua_setfield(L, -2, "__index");
     lua_pushstring(L, "__gc");
     lua_pushcfunction(L, l_histogram_gc);
+    lua_settable(L, -3);
+
+    luaL_newmetatable(L, "Gauge");
+    luaL_setfuncs(L, gauge_methods, 0);
+    lua_pushvalue(L, -1);
+    lua_setfield(L, -2, "__index");
+    lua_pushstring(L, "__gc");
+    lua_pushcfunction(L, l_gauge_gc);
     lua_settable(L, -3);
 
     luaL_newmetatable(L, "ObservableCounter");

@@ -27,7 +27,7 @@ function TestMetric:test_metric()
     metrics.init_meter_provider(100, 50)
     local meter = metrics.get_meter("test_meter")
     metrics.set_enabled_metrics({"test_counter", "test_updowncounter", "test_histogram", "test_observable_counter",
-        "test_observable_updowncounter", "test_observable_gauge"});
+        "test_observable_updowncounter", "test_observable_gauge", "test_gauge"});
     local counter = meter:create_counter("test_counter")
     counter:add(1)
 
@@ -50,6 +50,10 @@ function TestMetric:test_metric()
     local observable_gauge = meter:create_observable_gauge("test_observable_gauge", "a test observable gauge")
     os.execute("sleep 0.2")
     observable_gauge:add_callback(function() return 30 end)
+    os.execute("sleep 0.2")
+
+    local gauge = meter:create_gauge("test_gauge", "a test gauge")
+    gauge:record(1.1, {prop1 = "value1", prop2 = 2.2})
     os.execute("sleep 0.2")
 
     local metrics = paser:parse_metric_file(dump_file)

@@ -28,6 +28,15 @@ AttributeValue get_attribute_value(lua_State *L, int val_idx);
 void initialize_telemetry();
 std::vector<uint8_t> HexToBytes(const nostd::string_view &hex);
 
+template<typename T>
+bool AttributeValueEqual(const AttributeValue &a, const AttributeValue &b)
+{
+    if (nostd::holds_alternative<T>(a) && nostd::holds_alternative<T>(b)) {
+        return nostd::get<T>(a) == nostd::get<T>(b);
+    }
+    return false;
+}
+
 #if defined(BUILD_TYPE) && defined(BUILD_TYPE_DT) && BUILD_TYPE == BUILD_TYPE_DT
 std::string get_current_directory();
 #endif

@@ -68,6 +68,26 @@
             "unit": "count",
             "type": "Counter",
             "attributes": []
+        },
+        {
+            "name": "test_gauge",
+            "description": "a test gauge",
+            "unit": "count",
+            "type": "Gauge",
+            "attributes": [
+                {
+                    "name": "prop1",
+                    "description": "a test property one",
+                    "type": "String",
+                    "level": "Required"
+                },
+                {
+                    "name": "prop2",
+                    "description": "a test property two",
+                    "type": "Double",
+                    "level": "Required"
+                }
+            ]
         }
     ]
 }
