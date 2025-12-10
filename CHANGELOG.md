@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.29] - 2025-12-10
+- 修复log数据无法携带trace flag问题
+
 ## [1.90.28] - 2025-12-09
 - 支持同步Gauge
 
