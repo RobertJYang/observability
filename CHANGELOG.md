@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.28] - 2025-12-09
+- 支持同步Gauge
+
 ## [1.90.27] - 2025-12-03
 - 更新版本号，发布版本
 
