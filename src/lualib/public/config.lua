@@ -44,6 +44,7 @@ local g_fixed_config = {
     '      logs_uri: /v1/logs',
     '      traces_uri: /v1/traces',
     '      log_response_payload: true',
+    '      logs_trace_flags_metadata_key: $otlp[\'trace_flags\']',
     '      http2: off',
     '      tls: on',
     '      tls.verify: on\n',
