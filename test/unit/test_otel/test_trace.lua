@@ -16,6 +16,7 @@ local dump_file = './span_test.txt'
 TestTrace = {}
 
 function TestTrace:setup()
+    trace.init()
     self.tracer = self.tracer or trace.get_tracer("test_trace", "1.0.0", "")
     self.span = self.span or self.tracer:start_span("test_span", 
     {component = "observability", service_id = 123}, {force_sample = true})
