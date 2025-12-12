@@ -1,5 +1,11 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.31] - 2025-12-12
+- traceprovider初始化时默认值使用缓存配置
+
+## [1.90.30] - 2025-12-10
+- 更新opentelemetry版本号，修复Prometheus标签合并问题
+
 ## [1.90.29] - 2025-12-10
 - 修复log数据无法携带trace flag问题
 

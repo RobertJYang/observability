@@ -35,7 +35,7 @@ local test_worker = [[
     logger:flush()
 
     local tracer = otel_traces.get_tracer('test_traces', '', '')
-    local span = tracer:start_span('test_span', {component = "observability"}, {kind = "Server", force_sample = true})
+    local span = tracer:start_span('test_span', {component = "observability"}, {kind = "Server", specified_ratio = 1})
     span:add_event('start test')
     span:finish()
 

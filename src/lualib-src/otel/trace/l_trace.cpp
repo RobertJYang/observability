@@ -337,7 +337,7 @@ std::string file_path = trace_dir + "/span_test.txt";
 static std::ofstream file(file_path);
 std::ostream& sout = file;
 
-static void init_tracer_provider(int max_size=2048, int delay_millies=5000, int export_size=512) 
+static void init_tracer_provider(int max_size, int delay_millies, int export_size) 
 {
     std::lock_guard<std::mutex> guard(initMutex);
     if (hasProvider.load(std::memory_order_acquire)) {
@@ -366,7 +366,7 @@ static int flush(lua_State *L)
 
 #else
 
-static void init_tracer_provider(int max_size=2048, int delay_millies=5000, int export_size=512) 
+static void init_tracer_provider(int max_size, int delay_millies, int export_size) 
 {
     std::lock_guard<std::mutex> guard(initMutex);
     
@@ -408,14 +408,14 @@ static void init_tracer_provider(int max_size=2048, int delay_millies=5000, int 
 
 static int l_init_tracer_provider(lua_State *L)
 {
-    // 最大缓冲span数量,未指定使用默认值2048
-    int max_queue_size = lua_isinteger(L, 1) ? static_cast<int32_t>(lua_tointeger(L, 1)) : 2048;
+    // 最大缓冲span数量,未指定使用缓存配置
+    int max_queue_size = lua_isinteger(L, 1) ? static_cast<int32_t>(lua_tointeger(L, 1)) : currentConfig.max_queue_size;
 
-    // 发送间隔,未指定使用默认值5000ms
-    int schedule_delay_millis = lua_isinteger(L, 2) ? static_cast<int32_t>(lua_tointeger(L, 2)) : 5000;
+    // 发送间隔
+    int schedule_delay_millis = lua_isinteger(L, 2) ? static_cast<int32_t>(lua_tointeger(L, 2)) : currentConfig.schedule_delay_millis;
 
-    // 设置每次发送最大Span数量,未指定使用默认值512
-    int max_export_batch_size = lua_isinteger(L, 3) ? static_cast<int32_t>(lua_tointeger(L, 3)) : 512;
+    // 设置每次发送最大Span数量
+    int max_export_batch_size = lua_isinteger(L, 3) ? static_cast<int32_t>(lua_tointeger(L, 3)) : currentConfig.max_export_batch_size;
 
     // 配置TracerProvider
     init_tracer_provider(max_queue_size, schedule_delay_millis, max_export_batch_size);
@@ -440,7 +440,7 @@ static int l_deinit_tracer_provider(lua_State *L)
 static int get_tracer(lua_State *L)
 {
     if (!hasProvider.load(std::memory_order_acquire)) {
-        init_tracer_provider();
+        init_tracer_provider(currentConfig.max_queue_size, currentConfig.schedule_delay_millis, currentConfig.max_export_batch_size);
     }
     const char *name = lua_tostring(L, 1);
     const char *version = lua_tostring(L, 2);
