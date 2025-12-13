@@ -54,6 +54,9 @@ function TestMetric:test_metric()
 
     local gauge = meter:create_gauge("test_gauge", "a test gauge")
     gauge:record(1.1, {prop1 = "value1", prop2 = 2.2})
+    gauge:record(1.2, {prop1 = "value1", prop2 = 2.2})
+    gauge:record(1.2, {prop1 = "value1", prop2 = 2.3})
+    gauge:record(1.3, {prop1 = "value1", prop2 = 2.3})
     os.execute("sleep 0.2")
 
     local metrics = paser:parse_metric_file(dump_file)

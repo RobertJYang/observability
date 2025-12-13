@@ -190,9 +190,12 @@ static bool attributes_equal(const AttributeMap &a, const AttributeMap &b)
     }
     for (const auto &pair : a) {
         auto it = b.find(pair.first);
-        if (it == b.end() || !Utils::AttributeValueEqual<nostd::string_view>(it->second, pair.second) ||
-            !Utils::AttributeValueEqual<int64_t>(it->second, pair.second) ||
-            !Utils::AttributeValueEqual<double>(it->second, pair.second) ||
+        if (it == b.end()) {
+            return false;
+        }
+        if (!Utils::AttributeValueEqual<nostd::string_view>(it->second, pair.second) &&
+            !Utils::AttributeValueEqual<int64_t>(it->second, pair.second) &&
+            !Utils::AttributeValueEqual<double>(it->second, pair.second) &&
             !Utils::AttributeValueEqual<bool>(it->second, pair.second)) {
             return false;
         }
