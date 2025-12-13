@@ -1,5 +1,11 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.33] - 2025-12-13
+- 修复同步Gauge属性匹配问题
+
+## [1.90.32] - 2025-12-12
+- 可观测指标内存优化
+
 ## [1.90.31] - 2025-12-12
 - traceprovider初始化时默认值使用缓存配置
 
