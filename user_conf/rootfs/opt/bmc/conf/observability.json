@@ -153,12 +153,6 @@
                     "level": "Required"
                 },
                 {
-                    "name": "rpc.dbus.path",
-                    "description": "RPC请求的dbus路径",
-                    "type": "String",
-                    "level": "Required"
-                },
-                {
                     "name": "rpc.dbus.interface",
                     "description": "RPC请求的dbus接口",
                     "type": "String",
@@ -255,12 +249,6 @@
                     "level": "Required"
                 },
                 {
-                    "name": "broadcast.dbus.path",
-                    "description": "信号的路径名称",
-                    "type": "String",
-                    "level": "Required"
-                },
-                {
                     "name": "broadcast.dbus.interface",
                     "description": "信号的接口名称",
                     "type": "String",
@@ -271,12 +259,6 @@
                     "description": "信号名称",
                     "type": "String",
                     "level": "Required"
-                },
-                {
-                    "name": "broadcast.dbus.destination",
-                    "description": "目标地址，仅在信号发送方式为定点发送时有效",
-                    "type": "String",
-                    "level": "Conditionally-Required"
                 },
                 {
                     "name": "broadcast.dbus.property.name",
