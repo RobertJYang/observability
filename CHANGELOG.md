@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.34] - 2025-12-16
+- 可观测内存优化
+
 ## [1.90.33] - 2025-12-13
 - 修复同步Gauge属性匹配问题
 
