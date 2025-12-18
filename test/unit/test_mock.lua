@@ -10,6 +10,7 @@ local cert_dir = unit_data_dir .. '/cert_key'
 local cert_file = cert_dir .. '/SSL.key'
 local vos = require 'utils.vos'
 local file_sec = require 'utils.file'
+local utils_core = require 'utils.core'
 local policy_config = require 'mdb_server.policy_config'
 local client = require 'observability.client'
 
@@ -27,6 +28,12 @@ function TestMock:setupClass()
     os.execute('echo test > ' .. cert_file)
     os.execute('mkdir -p ' .. defs.SSL_KEY_PATH)
     os.execute('touch ' .. defs.SSL_KEY_FILE_PATH)
+    if not vos.get_file_accessible("/opt/bmc/script") then
+        os.execute('mkdir -p ' .. "/opt/bmc/script")
+    end
+    os.execute('touch ' .. defs.MEMORY_MONITOR_SCRIPT)
+    os.execute('touch /tmp/test.pid')
+    os.execute('echo 11111 > /tmp/test.pid')
 end
 
 function TestMock:teardownClass()
@@ -169,4 +176,56 @@ function TestMock:test_service_control()
         self.control:fluent_bit_service_restart()
     end)
     assert(ok)
+end
+
+function TestMock:test_service_alive()
+    local ok = self.control:is_service_alive("fluent-bit", "/tmp/test.pid")
+    assert(not ok)
+end
+
+function TestMock:test_start_memory_monitor()
+    vos.system_s = function(...)
+        return -1
+    end
+
+    local start_fluent_bit_service = self.control.start_fluent_bit_service
+    self.control.start_fluent_bit_service = function ()
+        return true
+    end
+    local is_service_alive = self.control.is_service_alive
+    self.control.is_service_alive = function ()
+        return false
+    end
+
+    local ok = pcall(function ()
+        self.control:fluent_bit_service_start()
+    end)
+    assert(ok)
+
+    self.control.start_fluent_bit_service = start_fluent_bit_service
+    self.control.is_service_alive = is_service_alive
+end
+
+function TestMock:test_stop_memory_monitor()
+    vos.system_s = function(...)
+        return -1
+    end
+
+    local stop_fluent_bit_service = self.control.stop_fluent_bit_service
+    self.control.stop_fluent_bit_service = function ()
+        return true
+    end
+
+    local is_service_alive = self.control.is_service_alive
+    self.control.is_service_alive = function ()
+        return true
+    end
+
+    local ok = pcall(function ()
+        self.control:fluent_bit_service_stop()
+    end)
+    assert(ok)
+
+    self.control.stop_fluent_bit_service = stop_fluent_bit_service
+    self.control.is_service_alive = is_service_alive
 end
