@@ -15,7 +15,10 @@ local class = require 'mc.class'
 local log = require 'mc.logging'
 local file_sec = require 'utils.file'
 local vos = require 'utils.vos'
+local mc_utils = require 'mc.utils'
+local safe_close = mc_utils.safe_close_file
 local m_config = require 'public.config'
+local defs = require 'public.defs'
 
 local FLUENT_BIT_SERVICE_NAME = 'fluent-bit'
 local FLUENT_BIT_STATE_STOP = 0
@@ -74,23 +77,41 @@ local function is_service_name_valid(service_name)
 end
 
 -- 判断fluent-bit是否运行
-function m:is_service_alive(service_name)
+function m:is_service_alive(service_name, pid_path)
     if not is_service_name_valid(service_name) then
         log:error("The service name is invalid")
         return false
     end
 
-    local ok, ret = pcall(vos.popen_s, string.format("/bin/systemctl is-active %s", service_name))
-    if not ok then
-        log:error("Check the active status of service(%s) failed", service_name)
+    local pid_file = file_sec.open_s(pid_path, 'r')
+    if pid_file == nil then
         return false
     end
 
-    if string.sub(ret, 1, string.len('active')) ~= 'active' then
+    local pid = safe_close(pid_file, function ()
+        return pid_file:read("*l")
+    end)
+
+    if pid == nil or #pid == 0 then
         return false
     end
 
-    return true
+    local cmdline_path = string.format('/proc/%s/cmdline', pid)
+    local proc_cmdline = file_sec.open_s(cmdline_path, 'r')
+    if proc_cmdline == nil then
+        return false
+    end
+
+    local cmdline = safe_close(proc_cmdline, function()
+        return proc_cmdline:read('a')
+    end)
+
+    local ret = string.find(cmdline, "fluent")
+    if ret ~= nil then
+        return true
+    end
+
+    return false
 end
 
 -- 启动fluent-bit服务
@@ -100,9 +121,19 @@ function m:start_fluent_bit_service(service_name)
         return false
     end
 
-    local ok, ret = pcall(vos.system_s, '/bin/systemctl', 'start', service_name)
+    local cmd = '/bin/fluent-bit -c /data/trust/etc/fluent-bit.yaml -l /dev/shm/log/net_stream.log > /dev/null 2>&1 &'
+    local ok, ret = pcall(vos.system_s, '/bin/sh', '-c', cmd)
     if not ok or ret ~= 0 then
-        log:error("Start the service(%s) failed, error is %s", service_name, tostring(ret))
+        log:error("Start the service(%s) failed, error is %s", service_name, ret)
+        return false
+    end
+
+    -- 启动后获取进程pid号
+    cmd = '/bin/ps -ef | /bin/grep fluent-bit | /bin/grep -v grep | ' ..
+            '/usr/bin/awk \'NR==1{print $2}\' > ' .. defs.FLUENT_BIT_PID_FILE_PATH
+    ok, ret = pcall(vos.system_s, '/bin/sh', '-c', cmd)
+    if not ok or ret ~= 0 then
+        log:error("Get service(%s) pid failed, error is %s", service_name, ret)
         return false
     end
 
@@ -123,7 +154,9 @@ function m:stop_fluent_bit_service(service_name)
         return false
     end
 
-    local ok, ret = pcall(vos.system_s, '/bin/systemctl', 'stop', service_name)
+    local cmd = '/bin/ps -ef | /bin/grep fluent-bit | /bin/grep -v grep | ' ..
+            '/usr/bin/awk \'NR==1{print $2}\' | xargs /bin/kill -9 > /dev/null 2>&1'
+    local ok, ret = pcall(vos.system_s, '/bin/sh', '-c', cmd)
     if not ok or ret ~= 0 then
         log:error("Stop the service(%s) failed, error is %s", service_name, ret)
         return false
@@ -133,8 +166,29 @@ function m:stop_fluent_bit_service(service_name)
     return true
 end
 
+local function start_memory_monitor()
+    if vos.get_file_accessible(defs.MEMORY_MONITOR_SCRIPT) then
+        local cmd = '/bin/bash ' .. defs.MEMORY_MONITOR_SCRIPT .. ' > /dev/null 2>&1 &'
+        local ok, ret = pcall(vos.system_s, '/bin/sh', '-c', cmd)
+        if not ok or ret ~= 0 then
+            log:error("Start fluent memory monitor failed, error is %s", ret)
+            return false
+        end
+    end
+end
+
+local function stop_memory_monitor()
+    local cmd = '/bin/ps -ef | /bin/grep fluent_memory_monitor | /bin/grep -v grep | ' ..
+        '/usr/bin/awk \'NR==1{print $2}\' | xargs /bin/kill -9 > /dev/null 2>&1'
+    local ok, ret = pcall(vos.system_s, '/bin/sh', '-c', cmd)
+    if not ok then
+        log:error("Stop fluent memory monitor failed, error is %s", ret)
+        return false
+    end
+end
+
 function m:fluent_bit_service_start()
-    if m:is_service_alive(FLUENT_BIT_SERVICE_NAME) then
+    if self:is_service_alive(FLUENT_BIT_SERVICE_NAME, defs.FLUENT_BIT_PID_FILE_PATH) then
         return true
     end
 
@@ -150,11 +204,12 @@ function m:fluent_bit_service_start()
         return false
     end
 
+    start_memory_monitor()
     return true
 end
 
 function m:fluent_bit_service_stop()
-    if not m:is_service_alive(FLUENT_BIT_SERVICE_NAME) then
+    if not self:is_service_alive(FLUENT_BIT_SERVICE_NAME, defs.FLUENT_BIT_PID_FILE_PATH) then
         return true
     end
 
@@ -164,6 +219,7 @@ function m:fluent_bit_service_stop()
         return false
     end
 
+    stop_memory_monitor()
     return true
 end
 
