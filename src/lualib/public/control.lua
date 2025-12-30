@@ -166,17 +166,6 @@ function m:stop_fluent_bit_service(service_name)
     return true
 end
 
-local function start_memory_monitor()
-    if vos.get_file_accessible(defs.MEMORY_MONITOR_SCRIPT) then
-        local cmd = '/bin/bash ' .. defs.MEMORY_MONITOR_SCRIPT .. ' > /dev/null 2>&1 &'
-        local ok, ret = pcall(vos.system_s, '/bin/sh', '-c', cmd)
-        if not ok or ret ~= 0 then
-            log:error("Start fluent memory monitor failed, error is %s", ret)
-            return false
-        end
-    end
-end
-
 local function stop_memory_monitor()
     local cmd = '/bin/ps -ef | /bin/grep fluent_memory_monitor | /bin/grep -v grep | ' ..
         '/usr/bin/awk \'NR==1{print $2}\' | xargs /bin/kill -9 > /dev/null 2>&1'
@@ -184,6 +173,19 @@ local function stop_memory_monitor()
     if not ok then
         log:error("Stop fluent memory monitor failed, error is %s", ret)
         return false
+    end
+end
+
+local function start_memory_monitor()
+    if vos.get_file_accessible(defs.MEMORY_MONITOR_SCRIPT) then
+        -- 启动脚本之前先执行一遍kill操作，避免异常场景监控脚本被拉起多次
+        stop_memory_monitor()
+        local cmd = '/bin/bash ' .. defs.MEMORY_MONITOR_SCRIPT .. ' > /dev/null 2>&1 &'
+        local ok, ret = pcall(vos.system_s, '/bin/sh', '-c', cmd)
+        if not ok or ret ~= 0 then
+            log:error("Start fluent memory monitor failed, error is %s", ret)
+            return false
+        end
     end
 end
 

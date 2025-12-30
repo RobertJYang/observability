@@ -22,11 +22,6 @@ defs.SSL_KEY_PATH = '/data/trust/observability'
 defs.SSL_KEY_NAME = 'client.key'
 defs.SSL_KEY_FILE_PATH = defs.SSL_KEY_PATH .. '/' .. defs.SSL_KEY_NAME
 
-defs.TMP_OBSERVABILITY_PATH = '/dev/shm/observability/'
-defs.TMP_OBSERVABILITY_DIR = '/dev/shm/observability'
-defs.FLUENT_BIT_PID_FILE_PATH = '/dev/shm/observability/fluent-bit.pid'
-defs.MEMORY_MONITOR_SCRIPT = '/opt/bmc/script/fluent_memory_monitor.sh'
-
 defs.COMM_USER_GID = 101
 defs.COMM_USER_UID = 101
 
@@ -35,5 +30,10 @@ defs.FRUDATA_BOARD_INTF = 'bmc.kepler.Systems.FruData.Board'
 defs.FRUDATA_PRODUCT_INTF = 'bmc.kepler.Systems.FruData.Product'
 defs.ASSEMBLY_PATH = '/bmc/kepler/Managers/1/Assembly'
 defs.ASSEMBLY_INTF = 'bmc.kepler.Assembly'
+
+defs.TMP_OBSERVABILITY_PATH = '/dev/shm/observability/'
+defs.TMP_OBSERVABILITY_DIR = '/dev/shm/observability'
+defs.FLUENT_BIT_PID_FILE_PATH = '/dev/shm/observability/fluent-bit.pid'
+defs.MEMORY_MONITOR_SCRIPT = '/opt/bmc/script/fluent_memory_monitor.sh'
 
 return defs
