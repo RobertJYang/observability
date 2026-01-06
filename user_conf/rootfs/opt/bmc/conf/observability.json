@@ -272,14 +272,14 @@
             "name": "bmc.system.uptime",
             "description": "BMC系统已经运行的时间",
             "unit": "s",
-            "type": "Counter",
+            "type": "Gauge",
             "attributes": []
         },
         {
             "name": "bmc.system.cpu.usage",
             "description": "BMC CPU的使用情况",
             "unit": "percent",
-            "type": "UpDownCounter",
+            "type": "Gauge",
             "attributes": [
                 {
                     "name": "cpu.mode",
@@ -293,7 +293,7 @@
             "name": "bmc.system.memory.usage",
             "description": "BMC使用的物理内存",
             "unit": "By",
-            "type": "UpDownCounter",
+            "type": "Gauge",
             "attributes": [
                 {
                     "name": "system.memory.usage",
@@ -307,7 +307,7 @@
             "name": "bmc.process.cpu.usage",
             "description": "BMC进程CPU的使用情况",
             "unit": "percent",
-            "type": "UpDownCounter",
+            "type": "Gauge",
             "attributes": [
                 {
                     "name": "process.name",
@@ -321,7 +321,7 @@
             "name": "bmc.process.memory.usage",
             "description": "BMC进程使用的物理内存",
             "unit": "By",
-            "type": "UpDownCounter",
+            "type": "Gauge",
             "attributes": [
                 {
                     "name": "process.name",
@@ -349,7 +349,7 @@
             "name": "bmc.system.flash.lifeleft",
             "description": "BMC Flash的剩余寿命",
             "unit": "percent",
-            "type": "UpDownCounter",
+            "type": "Gauge",
             "attributes": []
         }
     ]

@@ -182,74 +182,21 @@ class SharedHistogram {
         std::mutex m_mutex;
 };
 
-// 辅助函数：比较两个AttributeMap是否相等
-static bool attributes_equal(const AttributeMap &a, const AttributeMap &b)
-{
-    if (a.size() != b.size()) {
-        return false;
-    }
-    for (const auto &pair : a) {
-        auto it = b.find(pair.first);
-        if (it == b.end()) {
-            return false;
-        }
-        if (!Utils::AttributeValueEqual<nostd::string_view>(it->second, pair.second) &&
-            !Utils::AttributeValueEqual<int64_t>(it->second, pair.second) &&
-            !Utils::AttributeValueEqual<double>(it->second, pair.second) &&
-            !Utils::AttributeValueEqual<bool>(it->second, pair.second)) {
-            return false;
-        }
-    }
-    return true;
-}
-
 class SharedGauge {
 public:
-    SharedGauge(nostd::shared_ptr<metrics_api::ObservableInstrument> observable_gauge)
-        : m_observable_gauge(std::move(observable_gauge))
+    SharedGauge(nostd::unique_ptr<metrics_api::Gauge<double>> gauge)
+        : m_gauge(std::move(gauge))
     {
-        // 注册回调函数，返回所有存储的值（每个属性标签组合对应一个值）
-        auto callback_func = [](metrics_api::ObserverResult observer, void *state) {
-            SharedGauge *gauge = static_cast<SharedGauge *>(state);
-            if (!gauge) {
-                return;
-            }
-
-            if (absl::holds_alternative<opentelemetry::nostd::shared_ptr<metrics_api::ObserverResultT<double>>>(observer)) {
-                auto result_ptr =
-                    absl::get<opentelemetry::nostd::shared_ptr<metrics_api::ObserverResultT<double>>>(observer);
-                auto &result = *result_ptr;
-                // 返回所有存储的值，每个属性标签组合对应一个值
-                std::lock_guard<std::mutex> guard(gauge->m_mutex);
-                for (const auto &entry : gauge->m_values) {
-                    // 调用Observe时传入值和对应的属性标签
-                    result.Observe(entry.second, entry.first);
-                }
-            }
-        };
-        m_observable_gauge->AddCallback(callback_func, this);
     }
 
     void Record(double value, AttributeMap &attributes)
     {
         std::lock_guard<std::mutex> guard(m_mutex);
-        // 查找是否已存在相同的属性标签组合
-        for (auto &entry : m_values) {
-            if (attributes_equal(entry.first, attributes)) {
-                // 如果找到相同的属性标签组合，更新值
-                entry.second = value;
-                return;
-            }
-        }
-        // 如果没有找到，添加新的条目
-        m_values.push_back(std::make_pair(attributes, value));
+        m_gauge->Record(value, attributes);
     }
 
 private:
-    nostd::shared_ptr<metrics_api::ObservableInstrument> m_observable_gauge;
-    // 存储每个属性标签组合对应的值
-    // 使用vector存储，因为AttributeMap不能直接作为map的key（没有比较操作符）
-    std::vector<std::pair<AttributeMap, double>> m_values;
+    nostd::unique_ptr<metrics_api::Gauge<double>> m_gauge;
     std::mutex m_mutex;
 };
 
@@ -322,10 +269,8 @@ public:
         if (iter != gauge_map.end()) {
             return iter->second;
         }
-        // 基于ObservableGauge创建同步Gauge
-        nostd::shared_ptr<metrics_api::ObservableInstrument> observable_gauge = 
-            m_meter->CreateDoubleObservableGauge(name, description, unit);
-        nostd::shared_ptr<SharedGauge> n = nostd::shared_ptr<SharedGauge>(new SharedGauge(observable_gauge));
+        nostd::unique_ptr<metrics_api::Gauge<double>> m = m_meter->CreateDoubleGauge(name, description, unit);
+        nostd::shared_ptr<SharedGauge> n = nostd::shared_ptr<SharedGauge>(new SharedGauge(std::move(m)));
         gauge_map.insert(std::pair<std::string, nostd::shared_ptr<SharedGauge>>(name.data(), n));
         return n;
     }
