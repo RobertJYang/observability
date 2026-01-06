@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.36] - 2026-01-04
+- 支持可观测gauge仪表
+
 ## [1.90.35] - 2025-12-18
 - 将fluent-bit移出systemd控制，同时通过脚本监控fluent-bit内存
 
