@@ -1,0 +1,21 @@
+{
+    "static_commands": [
+        "cat /proc/meminfo | grep -i \"MemTotal\" | awk '{ print $2 }'",
+        "cat /proc/meminfo",
+        "grep -i MemTotal",
+        "awk { print $2 }",
+        "/bin/sh",
+        "/bin/systemctl is-active fluent-bit",
+        "/bin/sh -c mkfifo -m 0600 /data/trust/observability/client.key",
+        "/bin/systemctl start fluent-bit",
+        "/bin/systemctl stop fluent-bit",
+        "/bin/sh -c touch /dev/shm/observability/fluent-bit.pid",
+        "/bin/sh -c /bin/fluent-bit -c /data/trust/etc/fluent-bit.yaml -l /dev/shm/log/net_stream.log > /dev/null 2>&1 &",
+        "/bin/sh -c /bin/bash /opt/bmc/script/fluent_memory_monitor.sh > /dev/null 2>&1 &",
+        "/bin/sh -c /bin/ps -ef | /bin/grep fluent-bit | /bin/grep -v grep | /usr/bin/awk 'NR==1{print $2}' > /dev/shm/observability/fluent-bit.pid",
+        "/bin/sh -c /bin/ps -ef | /bin/grep fluent-bit | /bin/grep -v grep | /usr/bin/awk 'NR==1{print $2}' | xargs /bin/kill -9 > /dev/null 2>&1",
+        "/bin/sh -c /bin/ps -ef | /bin/grep fluent_memory_monitor | /bin/grep -v grep | /usr/bin/awk 'NR==1{print $2}' | xargs /bin/kill -9 > /dev/null 2>&1"
+    ],
+    "dynamic_patterns": [],
+    "safe_chars": "a-z A-Z 0-9 . / - _ : ^"
+}
