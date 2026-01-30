@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.0] - 2026-01-22
+- 切面白名单迁移到组件
+
 ## [1.90.36] - 2026-01-04
 - 支持可观测gauge仪表
 
