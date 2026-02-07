@@ -329,6 +329,15 @@ local function get_host_name()
     return host_name
 end
 
+local function check_identity(identity)
+    -- 过滤主机标识为空、纯空格或存在换行符的情况
+    if identity == '' or string.match(identity, "^[ ]+$") or string.match(identity, "[\r\n]") then
+        return '\"\"'
+    end
+
+    return identity
+end
+
 local function add_identity_config(obj)
     local get_identity_func = {
         ['BoardSN'] = get_board_sn,
@@ -340,9 +349,8 @@ local function add_identity_config(obj)
     if get_identity_func[obj.ServerIdentity] then
         identity = get_identity_func[obj.ServerIdentity]()
     end
-    if identity == '' then
-        identity = '\"\"'
-    end
+
+    identity = check_identity(identity)
 
     local config = {
         '      add_label: ServerIdentity ' .. identity,
