@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.2] - 2026-03-07
+- 修复安全漏洞CVE-2022-1941
+
 ## [1.110.1] - 2026-02-07
 - 修改异常场景下监控fluent-bit内存脚本无法退出问题
 
