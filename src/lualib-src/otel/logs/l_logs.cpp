@@ -39,7 +39,7 @@ namespace otlp = opentelemetry::exporter::otlp;
 class LuaOtelLoggerProvider
 {
 public:
-    void InitLoggerProvider(int max_size=2048, int delay_millies=5000, int max_export_batch_size=512)
+    void InitLoggerProvider(size_t max_size=2048, int delay_millies=5000, size_t max_export_batch_size=512)
     {
         std::lock_guard<std::recursive_mutex> guard(m_mutex);
         if (delay_millies == m_delay_millies) {
@@ -197,13 +197,15 @@ static int lua_flush(lua_State *L)
 static int l_init_logger_provider(lua_State *L)
 {
     // 最大队列大小,未指定使用默认值2048
-    int max_queue_size = lua_isinteger(L, 1) ? static_cast<int32_t>(lua_tointeger(L, 1)) : 2048;
+    lua_Integer raw_queue = lua_isinteger(L, 1) ? lua_tointeger(L, 1) : -1;
+    size_t max_queue_size = (raw_queue >= 0) ? static_cast<size_t>(raw_queue) : 2048;
 
     // 发送间隔,未指定使用默认值5000ms
     int schedule_delay_millis = lua_isinteger(L, 2) ? static_cast<int32_t>(lua_tointeger(L, 2)) : 5000;
 
     // 每次导出的最大批次大小, 小于等于最大队列大小，未指定使用默认值512
-    int max_export_batch_size = lua_isinteger(L, 3) ? static_cast<int32_t>(lua_tointeger(L, 3)) : 512;
+    lua_Integer raw_batch = lua_isinteger(L, 3) ? lua_tointeger(L, 3) : -1;
+    size_t max_export_batch_size = (raw_batch >= 0) ? static_cast<size_t>(raw_batch) : 512;
     loggerProvider.InitLoggerProvider(max_queue_size, schedule_delay_millis, max_export_batch_size);
     return 0;
 }
