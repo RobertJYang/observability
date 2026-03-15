@@ -469,9 +469,9 @@ static int l_set_enabled_metrics(lua_State *L)
     if (!lua_istable(L, 1)) {
         luaL_error(L, "invalid input, expert table");
     }
-    int len = lua_rawlen(L, 1);
-    for (int i = 0; i < len; i++) {
-        lua_geti(L, 1, i + 1); // 将table[i]压入栈顶
+    size_t len = lua_rawlen(L, 1);
+    for (size_t i = 0; i < len; ++i) {
+        lua_geti(L, 1, static_cast<lua_Integer>(i + 1)); // 将table[i]压入栈顶
         if (!lua_isstring(L, -1)) {
             luaL_error(L, "invalid parameter, get metric list failed");
         }
@@ -726,13 +726,13 @@ template <typename T>
 static int l_add_impl(lua_State *L, const char *type_name, bool check_non_negative)
 {
     T *obj = (T *)luaL_checkudata(L, 1, type_name);
-    enabledMetricsMutex.lock();
-    // 没有开启则不添加数据
-    if (!enabledMetrics.count(obj->name)) {
-        enabledMetricsMutex.unlock();
-        return 0;
+    {
+        std::lock_guard<std::mutex> guard(enabledMetricsMutex);
+        // 没有开启则不添加数据
+        if (!enabledMetrics.count(obj->name)) {
+            return 0;
+        }
     }
-    enabledMetricsMutex.unlock();
     double value = luaL_checknumber(L, 2);
     if (check_non_negative && value < 0) {
         luaL_error(L, "value must be non-negative");
@@ -763,13 +763,13 @@ static int l_updowncounter_add(lua_State *L)
 static int l_histogram_record(lua_State *L)
 {
     LuaHistogram *obj = (LuaHistogram *)luaL_checkudata(L, 1, "Histogram");
-    enabledMetricsMutex.lock();
-    // 没有开启则不添加数据
-    if (!enabledMetrics.count(obj->name)) {
-        enabledMetricsMutex.unlock();
-        return 0;
+    {
+        std::lock_guard<std::mutex> guard(enabledMetricsMutex);
+        // 没有开启则不添加数据
+        if (!enabledMetrics.count(obj->name)) {
+            return 0;
+        }
     }
-    enabledMetricsMutex.unlock();
     double value = luaL_checknumber(L, 2);
     if (value < 0) {
         luaL_error(L, "value must be non-negative");
@@ -786,13 +786,13 @@ static int l_histogram_record(lua_State *L)
 static int l_gauge_record(lua_State *L)
 {
     LuaGauge *obj = (LuaGauge *)luaL_checkudata(L, 1, "Gauge");
-    enabledMetricsMutex.lock();
-    // 没有开启则不添加数据
-    if (!enabledMetrics.count(obj->name)) {
-        enabledMetricsMutex.unlock();
-        return 0;
+    {
+        std::lock_guard<std::mutex> guard(enabledMetricsMutex);
+        // 没有开启则不添加数据
+        if (!enabledMetrics.count(obj->name)) {
+            return 0;
+        }
     }
-    enabledMetricsMutex.unlock();
     double value = luaL_checknumber(L, 2);
     AttributeMap attributes;
     if (lua_istable(L, 3)) {

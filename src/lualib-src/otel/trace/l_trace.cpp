@@ -45,9 +45,9 @@
 
 // 配置参数,用于记录和对比参数
 struct TracerConfig {
-    int max_queue_size = 2048;
+    size_t max_queue_size = 2048;
     int schedule_delay_millis = 5000;
-    int max_export_batch_size = 512;
+    size_t max_export_batch_size = 512;
     
     bool operator==(const TracerConfig& other) const {
         return max_queue_size == other.max_queue_size &&
@@ -337,7 +337,7 @@ std::string file_path = trace_dir + "/span_test.txt";
 static std::ofstream file(file_path);
 std::ostream& sout = file;
 
-static void init_tracer_provider(int max_size, int delay_millies, int export_size) 
+static void init_tracer_provider(size_t max_size, int delay_millies, size_t export_size) 
 {
     std::lock_guard<std::mutex> guard(initMutex);
     if (hasProvider.load(std::memory_order_acquire)) {
@@ -366,7 +366,7 @@ static int flush(lua_State *L)
 
 #else
 
-static void init_tracer_provider(int max_size, int delay_millies, int export_size) 
+static void init_tracer_provider(size_t max_size, int delay_millies, size_t export_size) 
 {
     std::lock_guard<std::mutex> guard(initMutex);
     
@@ -409,13 +409,15 @@ static void init_tracer_provider(int max_size, int delay_millies, int export_siz
 static int l_init_tracer_provider(lua_State *L)
 {
     // 最大缓冲span数量,未指定使用缓存配置
-    int max_queue_size = lua_isinteger(L, 1) ? static_cast<int32_t>(lua_tointeger(L, 1)) : currentConfig.max_queue_size;
+    lua_Integer raw_queue = lua_isinteger(L, 1) ? lua_tointeger(L, 1) : -1;
+    size_t max_queue_size = (raw_queue >= 0) ? static_cast<size_t>(raw_queue) : currentConfig.max_queue_size;
 
     // 发送间隔
     int schedule_delay_millis = lua_isinteger(L, 2) ? static_cast<int32_t>(lua_tointeger(L, 2)) : currentConfig.schedule_delay_millis;
 
     // 设置每次发送最大Span数量
-    int max_export_batch_size = lua_isinteger(L, 3) ? static_cast<int32_t>(lua_tointeger(L, 3)) : currentConfig.max_export_batch_size;
+    lua_Integer raw_batch = lua_isinteger(L, 3) ? lua_tointeger(L, 3) : -1;
+    size_t max_export_batch_size = (raw_batch >= 0) ? static_cast<size_t>(raw_batch) : currentConfig.max_export_batch_size;
 
     // 配置TracerProvider
     init_tracer_provider(max_queue_size, schedule_delay_millis, max_export_batch_size);
